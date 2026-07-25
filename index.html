@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IA Lucrativa PRO — Área de Membros</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom": "https://esm.sh/react-dom@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+    "lucide-react": "https://esm.sh/lucide-react@0.383.0?external=react",
+    "recharts": "https://esm.sh/recharts@2.12.7?external=react,react-dom"
+  }
+}
+</script>
+<style>
+  html, body, #root { height: 100%; }
+  body { margin: 0; background: #09090B; font-family: "Inter", system-ui, sans-serif; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+  #root { position: relative; }
+  #boot-loader {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(160deg, #09090B 0%, #111827 55%, #1E293B 100%); z-index: 9999;
+    flex-direction: column; gap: 14px; color: #94a3b8; font-size: 13px; letter-spacing: 0.05em;
+  }
+  #boot-loader .spinner {
+    width: 34px; height: 34px; border-radius: 9999px; border: 3px solid rgba(56,189,248,0.15);
+    border-top-color: #38bdf8; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="root"><div id="boot-loader"><div class="spinner"></div><p>Carregando IA Lucrativa PRO...</p></div></div>
+<script type="text/babel" data-type="module" data-presets="react">
+import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  LayoutDashboard, Bot, Globe2, CreditCard, Megaphone, Sparkles, LayoutTemplate,
+  Gift, GraduationCap, Trophy, History, ShieldCheck, Search, Star, ChevronRight,
+  ChevronLeft, Menu, X, ExternalLink, Copy, Check, ListChecks,
+  Clock, ArrowRight, Rocket, User, Settings, Plus, Trash2, LayoutGrid, Bell,
+  CircleCheck, Circle, TrendingUp, BookOpen, Zap, Flame, Award, LogOut,
+  ChevronDown, BadgeCheck, Layers, FileText, Lightbulb, AlertTriangle, HelpCircle
+} from "lucide-react";
+import {
+  AreaChart, Area, ResponsiveContainer, XAxis, Tooltip,
+} from "recharts";
+
+/* =========================================================================
+   IA LUCRATIVA PRO — camada de dados
+   Schema já modelado para virar tabelas reais (tools, prompts, tutorials,
+   missions, users, progress) num banco relacional (Postgres/Supabase).
+   ========================================================================= */
+
+const MODULES = [
+  { id: "ia", title: "Inteligências Artificiais", short: "20 ferramentas de IA, do zero ao avançado", icon: Bot, accent: "blue", lessons: 20, materials: 20 },
+  { id: "sites", title: "Criadores de Sites", short: "Construa páginas sem escrever código", icon: Globe2, accent: "violet", lessons: 10, materials: 10 },
+  { id: "checkout", title: "Plataformas de Checkout", short: "Venda e receba com segurança", icon: CreditCard, accent: "cyan", lessons: 10, materials: 12 },
+  { id: "ads", title: "Plataformas de Anúncios", short: "Tráfego pago nas principais redes", icon: Megaphone, accent: "blue", lessons: 5, materials: 8 },
+  { id: "prompts", title: "Biblioteca de Prompts", short: "Prompts prontos por categoria", icon: Sparkles, accent: "violet", lessons: 10, materials: 10 },
+  { id: "templates", title: "Templates", short: "Modelos prontos para usar", icon: LayoutTemplate, accent: "cyan", lessons: 10, materials: 30 },
+  { id: "recursos", title: "Recursos Gratuitos", short: "Bancos de imagem, fontes, SEO e mais", icon: Gift, accent: "blue", lessons: 10, materials: 20 },
+  { id: "tutoriais", title: "Tutoriais", short: "Do iniciante ao avançado", icon: GraduationCap, accent: "violet", lessons: 6, materials: 6 },
+  { id: "bonus", title: "Bônus", short: "Checklists de lançamento e links úteis", icon: Trophy, accent: "cyan", lessons: 6, materials: 6 },
+  { id: "updates", title: "Atualizações", short: "Histórico de novos conteúdos", icon: History, accent: "blue", lessons: 4, materials: 4 },
+];
+
+const ACCENTS = {
+  blue: { grad: "from-sky-400 to-blue-600", ring: "ring-sky-400/30", text: "text-sky-300", bg: "bg-sky-500/10", border: "border-sky-500/25", glow: "shadow-[0_0_40px_-12px_rgba(56,189,248,0.55)]" },
+  violet: { grad: "from-violet-500 to-fuchsia-600", ring: "ring-violet-400/30", text: "text-violet-300", bg: "bg-violet-500/10", border: "border-violet-500/25", glow: "shadow-[0_0_40px_-12px_rgba(168,85,247,0.55)]" },
+  cyan: { grad: "from-cyan-400 to-sky-600", ring: "ring-cyan-400/30", text: "text-cyan-300", bg: "bg-cyan-500/10", border: "border-cyan-500/25", glow: "shadow-[0_0_40px_-12px_rgba(34,211,238,0.55)]" },
+};
+
+const AI_TOOLS = [
+  { id: "chatgpt", name: "ChatGPT", cat: "Texto e raciocínio", tagline: "O assistente de IA mais usado do mundo",
+    description: "Modelo de linguagem da OpenAI para conversar, escrever, programar, resumir e planejar. É o ponto de partida de praticamente qualquer fluxo de trabalho com IA.",
+    useFor: "Criar textos, roteiros, planejamento de produto, copywriting, brainstorm, análise de documentos e apoio à programação.",
+    account: "Acesse o site oficial, clique em 'Sign up' e cadastre-se com e-mail, Google ou Apple. Confirme o e-mail e conclua o perfil.",
+    steps: ["Crie a conta e escolha o plano (gratuito ou pago)", "Abra um novo chat e descreva o objetivo com contexto", "Refine a resposta pedindo ajustes específicos", "Salve boas respostas como referência para o próximo prompt", "Use pastas/projetos para organizar por tema"],
+    tips: ["Dê exemplos do resultado que você quer (few-shot)", "Peça para o modelo assumir um papel (ex: 'aja como um copywriter sênior')", "Divida tarefas grandes em etapas menores"],
+    faq: [{ q: "Preciso pagar para usar?", a: "Há um plano gratuito funcional; planos pagos liberam modelos mais avançados e limites maiores." }, { q: "Posso usar para gerar produtos digitais?", a: "Sim, é uma das ferramentas mais usadas para criar ebooks, roteiros e copy de vendas." }],
+    url: "https://chat.openai.com" },
+  { id: "claude", name: "Claude", cat: "Texto e raciocínio", tagline: "IA da Anthropic focada em textos longos e raciocínio cuidadoso",
+    description: "Assistente de IA da Anthropic, reconhecido por lidar bem com documentos extensos, escrita natural e tarefas que exigem mais precisão.",
+    useFor: "Redigir e revisar textos longos, analisar documentos e planilhas, programar e estruturar projetos complexos.",
+    account: "Acesse o site oficial, cadastre-se com e-mail ou Google e verifique sua conta.",
+    steps: ["Cole o documento ou contexto completo na conversa", "Descreva o resultado desejado com clareza", "Peça revisões específicas por seção", "Use 'projetos' para manter contexto entre conversas", "Exporte o resultado final para seu editor de texto"],
+    tips: ["Frases mais detalhadas geram respostas mais precisas", "Peça para o modelo explicar o raciocínio quando a tarefa for complexa", "Divida documentos muito longos em partes"],
+    faq: [{ q: "Claude entende arquivos PDF?", a: "Sim, é possível enviar documentos e imagens para análise." }, { q: "É bom para copywriting?", a: "Sim, especialmente para textos que precisam soar naturais e bem argumentados." }],
+    url: "https://claude.ai" },
+  { id: "gemini", name: "Gemini", cat: "Texto e raciocínio", tagline: "IA do Google integrada ao ecossistema Workspace",
+    description: "Modelo de IA do Google com forte integração a Gmail, Docs, Sheets e busca, útil para quem já vive no ecossistema Google.",
+    useFor: "Pesquisa com contexto atualizado, produtividade dentro do Google Workspace e geração de conteúdo.",
+    account: "Entre com uma conta Google existente e ative o Gemini na página oficial.",
+    steps: ["Acesse com sua conta Google", "Conecte apps do Workspace se for usar produtividade", "Descreva a tarefa e peça o formato de saída desejado", "Use extensões para puxar dados de Gmail/Docs quando disponível", "Exporte direto para Docs ou Sheets"],
+    tips: ["Ótimo para tarefas que cruzam informação da sua conta Google", "Peça fontes quando a resposta depender de dados recentes"],
+    faq: [{ q: "Preciso de conta Google?", a: "Sim, o acesso é feito com uma conta Google." }],
+    url: "https://gemini.google.com" },
+  { id: "perplexity", name: "Perplexity", cat: "Pesquisa", tagline: "Motor de busca com respostas geradas por IA e fontes citadas",
+    description: "Combina busca na web em tempo real com respostas resumidas por IA, sempre citando as fontes usadas.",
+    useFor: "Pesquisa de mercado, validação de ideias de produto e checagem de informações atualizadas.",
+    account: "Cadastre-se com e-mail ou Google diretamente no site.",
+    steps: ["Digite a pergunta como faria em um buscador", "Abra as fontes citadas para aprofundar", "Use o modo 'Pro' para pesquisas mais complexas", "Salve buscas em coleções por tema"],
+    tips: ["Ótimo para validar nichos antes de criar um produto", "Peça comparações entre concorrentes com fontes"],
+    faq: [{ q: "As respostas são confiáveis?", a: "As fontes ficam visíveis, então sempre vale conferir a origem antes de usar o dado." }],
+    url: "https://perplexity.ai" },
+  { id: "cursor", name: "Cursor", cat: "Programação", tagline: "Editor de código com IA integrada",
+    description: "Editor baseado em VS Code com IA nativa para gerar, explicar e corrigir código dentro do próprio projeto.",
+    useFor: "Criar aplicações, corrigir bugs, refatorar código e aprender programação na prática.",
+    account: "Baixe o instalador no site oficial e crie conta com e-mail ou GitHub.",
+    steps: ["Instale e abra sua pasta de projeto", "Use o chat lateral para pedir alterações no código", "Revise o diff antes de aceitar mudanças", "Use o modo de composição para tarefas maiores", "Rode o projeto localmente para testar"],
+    tips: ["Descreva o comportamento esperado, não só o código", "Peça para o modelo explicar erros antes de corrigir"],
+    faq: [{ q: "Preciso saber programar?", a: "Ajuda, mas dá para criar produtos simples seguindo os passos com atenção." }],
+    url: "https://cursor.com" },
+  { id: "bolt", name: "Bolt.new", cat: "Programação", tagline: "Cria aplicações web completas a partir de um prompt",
+    description: "Ferramenta que gera projetos web funcionais (frontend e backend) diretamente no navegador a partir de uma descrição em texto.",
+    useFor: "Criar landing pages, MVPs e ferramentas simples sem configurar ambiente local.",
+    account: "Acesse o site e entre com GitHub ou e-mail.",
+    steps: ["Descreva o app que você quer criar", "Revise a estrutura gerada", "Peça ajustes específicos por tela ou componente", "Publique direto pela plataforma", "Exporte o código se quiser continuar em outro editor"],
+    tips: ["Comece com um prompt simples e vá refinando por partes", "Descreva o público e o objetivo da página, não só o visual"],
+    faq: [{ q: "Dá para publicar direto?", a: "Sim, a plataforma oferece publicação integrada." }],
+    url: "https://bolt.new" },
+  { id: "lovable", name: "Lovable", cat: "Programação", tagline: "Cria produtos digitais completos com IA",
+    description: "Plataforma para transformar uma ideia em produto funcional (app ou site) através de conversas com a IA.",
+    useFor: "Criar MVPs, dashboards e ferramentas internas rapidamente.",
+    account: "Cadastre-se com e-mail ou Google no site oficial.",
+    steps: ["Descreva o produto e o problema que ele resolve", "Acompanhe a geração da interface em tempo real", "Peça ajustes de layout e funcionalidade", "Conecte um banco de dados se o app precisar salvar informação", "Publique e compartilhe o link"],
+    tips: ["Quanto mais claro o objetivo do produto, melhor o resultado inicial"],
+    faq: [{ q: "Serve para produtos comerciais?", a: "Sim, é comum usar para validar e lançar MVPs." }],
+    url: "https://lovable.dev" },
+  { id: "v0", name: "v0", cat: "Programação", tagline: "Gera interfaces React a partir de texto ou imagem",
+    description: "Ferramenta da Vercel que cria componentes e telas em React/Tailwind a partir de descrições ou referências visuais.",
+    useFor: "Prototipar interfaces rapidamente e gerar componentes prontos para um projeto React.",
+    account: "Entre com conta Vercel, GitHub ou e-mail.",
+    steps: ["Descreva a tela ou envie uma referência visual", "Escolha entre as variações geradas", "Peça ajustes de espaçamento, cor e componentes", "Copie o código para seu projeto"],
+    tips: ["Referências visuais (prints) ajudam mais que descrições longas"],
+    faq: [{ q: "O código gerado é reutilizável?", a: "Sim, é exportado em React com Tailwind, pronto para integrar." }],
+    url: "https://v0.dev" },
+  { id: "replit", name: "Replit", cat: "Programação", tagline: "Ambiente de desenvolvimento na nuvem com IA (Replit Agent)",
+    description: "IDE online que permite programar, hospedar e publicar aplicações direto do navegador, com um agente de IA que constrói o projeto.",
+    useFor: "Criar e hospedar aplicações completas sem instalar nada localmente.",
+    account: "Crie conta com e-mail, Google ou GitHub.",
+    steps: ["Crie um novo Repl e descreva o projeto ao Agent", "Acompanhe a construção do app", "Teste no ambiente integrado", "Publique com um clique (deploy)"],
+    tips: ["Use o console para entender erros antes de pedir correções"],
+    faq: [{ q: "Preciso instalar algo?", a: "Não, tudo roda no navegador." }],
+    url: "https://replit.com" },
+  { id: "gamma", name: "Gamma", cat: "Apresentações e conteúdo", tagline: "Cria apresentações, documentos e páginas com IA",
+    description: "Gera slides, documentos e páginas web a partir de um tópico ou esboço, com design automático.",
+    useFor: "Criar apresentações de vendas, pitch decks e relatórios visuais rapidamente.",
+    account: "Cadastre-se com e-mail ou Google.",
+    steps: ["Digite o tema ou cole um roteiro", "Escolha um tema visual", "Edite slide a slide o conteúdo gerado", "Exporte em PDF, PPTX ou publique como link"],
+    tips: ["Cole um outline pronto para ter mais controle do resultado final"],
+    faq: [{ q: "Dá para editar o design depois?", a: "Sim, o editor permite ajustar layout, cores e imagens." }],
+    url: "https://gamma.app" },
+  { id: "canva-ai", name: "Canva AI", cat: "Design", tagline: "Recursos de IA dentro do Canva",
+    description: "Conjunto de ferramentas de IA (Magic Studio) integradas ao Canva para gerar imagens, textos, vídeos e remover fundos.",
+    useFor: "Criar artes para redes sociais, capas, banners de anúncio e materiais de marca.",
+    account: "Crie conta gratuita no Canva com e-mail ou Google.",
+    steps: ["Abra um novo design ou template", "Use 'Magic Media' para gerar imagens", "Use 'Magic Write' para gerar textos", "Ajuste cores, fontes e elementos manualmente"],
+    tips: ["Combine geração de IA com templates prontos para acelerar"],
+    faq: [{ q: "Tem plano gratuito?", a: "Sim, com limites de uso dos recursos de IA." }],
+    url: "https://canva.com" },
+  { id: "leonardo", name: "Leonardo AI", cat: "Imagem", tagline: "Geração de imagens com controle avançado de estilo",
+    description: "Ferramenta de geração de imagens com modelos treinados para diferentes estilos, úteis para artes de produto e marketing.",
+    useFor: "Criar artes para anúncios, capas de produto digital e ilustrações de marca.",
+    account: "Cadastre-se com e-mail, Google ou Discord.",
+    steps: ["Escolha um modelo de estilo", "Escreva o prompt descrevendo a imagem", "Ajuste parâmetros como proporção e criatividade", "Gere variações e escolha a melhor", "Faça upscale da imagem final"],
+    tips: ["Descreva iluminação, ângulo e estilo para mais controle"],
+    faq: [{ q: "Posso usar as imagens comercialmente?", a: "Depende do plano contratado; confira os termos de uso vigentes no site." }],
+    url: "https://leonardo.ai" },
+  { id: "ideogram", name: "Ideogram", cat: "Imagem", tagline: "Geração de imagens com texto legível",
+    description: "Modelo de geração de imagem conhecido por renderizar texto de forma legível dentro da própria imagem.",
+    useFor: "Criar logos, capas e artes com frases ou textos incorporados.",
+    account: "Cadastre-se com e-mail ou Google.",
+    steps: ["Escreva o prompt incluindo o texto desejado entre aspas", "Escolha estilo e proporção", "Gere variações", "Baixe em alta resolução"],
+    tips: ["Frases curtas funcionam melhor dentro da imagem"],
+    faq: [{ q: "Serve para logos?", a: "Sim, é uma das ferramentas mais usadas para isso." }],
+    url: "https://ideogram.ai" },
+  { id: "runway", name: "Runway", cat: "Vídeo", tagline: "Geração e edição de vídeo com IA",
+    description: "Conjunto de ferramentas de IA para gerar vídeos a partir de texto/imagem e editar vídeos existentes.",
+    useFor: "Criar vídeos curtos para anúncios e redes sociais, e efeitos visuais.",
+    account: "Cadastre-se com e-mail, Google ou Apple.",
+    steps: ["Escolha a ferramenta (texto-para-vídeo, imagem-para-vídeo, edição)", "Descreva a cena ou envie uma imagem base", "Ajuste duração e movimento de câmera", "Gere e baixe o resultado"],
+    tips: ["Vídeos curtos e cenas simples geram resultados mais consistentes"],
+    faq: [{ q: "Dá para animar uma imagem estática?", a: "Sim, essa é uma das funções principais." }],
+    url: "https://runwayml.com" },
+  { id: "elevenlabs", name: "ElevenLabs", cat: "Áudio", tagline: "Vozes realistas geradas por IA",
+    description: "Plataforma de texto para voz e clonagem de voz com resultado muito próximo ao natural.",
+    useFor: "Narração de vídeos, audiobooks e locução de anúncios.",
+    account: "Cadastre-se com e-mail ou Google.",
+    steps: ["Cole o texto que será narrado", "Escolha uma voz da biblioteca", "Ajuste velocidade e entonação", "Gere e baixe o áudio"],
+    tips: ["Divida textos longos em blocos menores para revisar melhor"],
+    faq: [{ q: "Posso clonar minha própria voz?", a: "Sim, com upload de amostras de áudio, seguindo as políticas da plataforma." }],
+    url: "https://elevenlabs.io" },
+  { id: "suno", name: "Suno", cat: "Áudio", tagline: "Cria músicas completas a partir de texto",
+    description: "Gera faixas musicais completas, com letra e instrumental, a partir de uma descrição de estilo e tema.",
+    useFor: "Trilhas para vídeos, jingles e músicas para redes sociais.",
+    account: "Cadastre-se com e-mail, Google ou Discord.",
+    steps: ["Descreva estilo, tema e clima da música", "Opcionalmente escreva a letra", "Gere variações e escolha a melhor", "Baixe o áudio final"],
+    tips: ["Cite gêneros musicais específicos para guiar o estilo"],
+    faq: [{ q: "As músicas são livres de direitos autorais?", a: "Depende do plano e dos termos vigentes; verifique antes de uso comercial." }],
+    url: "https://suno.com" },
+  { id: "notebooklm", name: "NotebookLM", cat: "Pesquisa e estudo", tagline: "Assistente de IA baseado nos seus próprios documentos",
+    description: "Ferramenta do Google que responde perguntas e cria resumos com base apenas nos documentos que você envia.",
+    useFor: "Estudar materiais extensos, organizar pesquisa e criar resumos em áudio.",
+    account: "Entre com uma conta Google.",
+    steps: ["Crie um notebook e envie os documentos-fonte", "Faça perguntas sobre o conteúdo enviado", "Gere resumos ou um 'áudio resumo' do material", "Organize por notebooks diferentes por projeto"],
+    tips: ["As respostas ficam restritas aos documentos enviados, o que reduz erros"],
+    faq: [{ q: "Serve para estudar para provas?", a: "Sim, é muito usado para condensar apostilas e artigos." }],
+    url: "https://notebooklm.google.com" },
+  { id: "heygen", name: "HeyGen", cat: "Vídeo", tagline: "Vídeos com avatares digitais falando seu roteiro",
+    description: "Cria vídeos com apresentadores digitais (avatares) que narram um roteiro em diversos idiomas.",
+    useFor: "Vídeos de vendas, treinamentos e conteúdo para redes sociais sem gravar câmera.",
+    account: "Cadastre-se com e-mail ou Google.",
+    steps: ["Escolha ou crie um avatar", "Cole o roteiro do vídeo", "Escolha voz e idioma", "Gere e baixe o vídeo final"],
+    tips: ["Roteiros curtos e diretos funcionam melhor para vídeos de venda"],
+    faq: [{ q: "Preciso aparecer em vídeo?", a: "Não, os avatares substituem a necessidade de gravação própria." }],
+    url: "https://heygen.com" },
+  { id: "kling", name: "Kling AI", cat: "Vídeo", tagline: "Geração de vídeo realista a partir de texto ou imagem",
+    description: "Modelo de geração de vídeo com foco em movimento e realismo, usado para criar clipes curtos a partir de prompts.",
+    useFor: "Criar cenas realistas para anúncios e conteúdo criativo.",
+    account: "Cadastre-se com e-mail ou pelo app.",
+    steps: ["Escreva o prompt ou envie uma imagem base", "Escolha duração e proporção", "Gere o vídeo", "Baixe ou exporte para edição"],
+    tips: ["Descreva o movimento de câmera desejado explicitamente"],
+    faq: [{ q: "Funciona em português?", a: "Prompts em português geralmente funcionam, mas inglês tende a dar mais precisão." }],
+    url: "https://klingai.com" },
+  { id: "synthesia", name: "Synthesia", cat: "Vídeo", tagline: "Vídeos corporativos com avatares de IA",
+    description: "Plataforma focada em vídeos corporativos e treinamentos com avatares realistas e suporte a múltiplos idiomas.",
+    useFor: "Treinamentos internos, vídeos institucionais e conteúdo educacional.",
+    account: "Cadastre-se com e-mail corporativo ou Google.",
+    steps: ["Escolha um template ou comece do zero", "Selecione o avatar e o idioma", "Insira o roteiro em texto", "Gere e revise o vídeo"],
+    tips: ["Ideal quando o conteúdo precisa de tom mais formal/corporativo"],
+    faq: [{ q: "Serve para vendas também?", a: "Sim, mas é mais usada para conteúdo institucional e treinamento." }],
+    url: "https://synthesia.io" },
+];
+
+const SITE_BUILDERS = [
+  { id: "bolt-site", name: "Bolt.new", description: "Gera sites e apps completos a partir de um prompt de texto, publicando direto no navegador.", tutorial: "Descreva o site desejado, revise a estrutura gerada e peça ajustes por seção até aprovar o resultado.", steps: ["Descreva o objetivo do site e o público", "Revise a primeira versão gerada", "Peça ajustes de layout, cor e textos", "Publique com o botão de deploy"], prompt: "Crie uma landing page de vendas para um infoproduto sobre [tema], com seção de headline, benefícios, prova social, oferta e FAQ, em tom direto e confiável.", url: "https://bolt.new" },
+  { id: "lovable-site", name: "Lovable", description: "Cria produtos web completos via conversa, incluindo lógica de aplicação, não só páginas estáticas.", tutorial: "Descreva o produto como se explicasse para um desenvolvedor, incluindo funcionalidades esperadas.", steps: ["Explique o problema que o site resolve", "Acompanhe a geração da interface", "Peça funcionalidades específicas (formulário, login, etc.)", "Publique e compartilhe o link"], prompt: "Crie uma página de captura com formulário de e-mail, headline focada em [benefício principal] e botão de call-to-action 'Quero receber'.", url: "https://lovable.dev" },
+  { id: "v0-site", name: "v0", description: "Gera interfaces em React/Tailwind a partir de descrição textual ou imagem de referência.", tutorial: "Descreva a tela ou envie um print de referência para gerar componentes prontos.", steps: ["Descreva a tela ou envie uma referência visual", "Escolha entre as variações geradas", "Ajuste cores e espaçamentos", "Exporte o código React"], prompt: "Gere uma seção 'hero' para uma página de vendas, com título grande, subtítulo, botão de ação e imagem ao lado, estilo minimalista.", url: "https://v0.dev" },
+  { id: "replit-site", name: "Replit", description: "Cria e hospeda sites e aplicações completas no navegador com auxílio de um agente de IA.", tutorial: "Crie um novo projeto, descreva o site ao agente e publique direto pela plataforma.", steps: ["Crie um novo Repl", "Descreva o site ao Agent", "Teste no ambiente integrado", "Publique com deploy"], prompt: "Crie um site de uma página para divulgar um curso online, com seções de sobre o curso, conteúdo programático, depoimentos e botão de inscrição.", url: "https://replit.com" },
+  { id: "framer", name: "Framer", description: "Construtor de sites visual e profissional, com recursos de IA para gerar seções e textos.", tutorial: "Escolha um template, personalize seções com o editor visual e use a IA para gerar textos e variações.", steps: ["Escolha um template como ponto de partida", "Substitua textos e imagens pela sua marca", "Use o gerador de IA para variações de copy", "Publique direto pela plataforma"], prompt: "Escreva 3 variações de headline para uma landing page de consultoria de marketing digital, focadas em resultado e urgência.", url: "https://framer.com" },
+  { id: "webflow", name: "Webflow", description: "Construtor visual avançado com controle total de design, popular para sites profissionais.", tutorial: "Use o editor visual para montar seções com controle detalhado de layout, ou comece de um template.", steps: ["Escolha um template ou comece do zero", "Monte as seções com o editor visual", "Configure formulários e integrações", "Publique no domínio da plataforma ou próprio"], prompt: "Descreva a estrutura ideal de uma página de vendas de alta conversão para um infoproduto, em tópicos.", url: "https://webflow.com" },
+  { id: "wordpress", name: "WordPress", description: "CMS mais usado do mundo, flexível para blogs, sites institucionais e lojas.", tutorial: "Instale via hospedagem própria ou WordPress.com, escolha um tema e monte as páginas com blocos.", steps: ["Contrate hospedagem ou use WordPress.com", "Instale o WordPress e escolha um tema", "Crie páginas com o editor de blocos", "Instale plugins essenciais (SEO, formulários, cache)"], prompt: "Escreva o conteúdo da página 'Sobre' de um site institucional para uma consultoria digital, em tom profissional e acessível.", url: "https://wordpress.org" },
+  { id: "elementor", name: "Elementor", description: "Construtor visual (page builder) para WordPress, focado em produtividade sem código.", tutorial: "Instale o plugin no WordPress e monte páginas arrastando widgets no editor visual.", steps: ["Instale o plugin no WordPress", "Escolha um template pronto", "Personalize com o editor de arrastar e soltar", "Publique a página"], prompt: "Liste os blocos ideais para uma página de vendas de alta conversão, na ordem em que devem aparecer.", url: "https://elementor.com" },
+  { id: "hostinger", name: "Hostinger Website Builder", description: "Construtor com IA integrada à hospedagem Hostinger, focado em simplicidade.", tutorial: "Responda algumas perguntas sobre seu negócio e a IA gera uma primeira versão do site para editar.", steps: ["Contrate o plano com o builder incluso", "Responda o questionário inicial sobre o negócio", "Edite textos e imagens sugeridos pela IA", "Publique o site"], prompt: "Descreva um negócio de mentoria online em 3 frases para preencher o questionário inicial de um construtor de sites com IA.", url: "https://hostinger.com" },
+  { id: "wixstudio", name: "Wix Studio", description: "Versão avançada do Wix voltada para profissionais, com mais controle de design.", tutorial: "Escolha um template profissional e personalize com o editor avançado ou gere com IA a partir de um briefing.", steps: ["Escolha um template ou use o gerador por IA", "Personalize seções e estilos", "Configure domínio e SEO básico", "Publique o site"], prompt: "Crie um briefing de 5 linhas descrevendo uma landing page para um produto digital, para usar em um gerador de site por IA.", url: "https://wixstudio.com" },
+];
+
+const CHECKOUTS = [
+  { id: "ggcheckout", name: "GG Checkout", featured: true, description: "Plataforma de checkout com foco em alta conversão e recursos completos para vender produtos digitais.", createAccount: "Acesse o site oficial, cadastre-se com e-mail e complete a verificação da conta.", registerProduct: "No painel, crie um novo produto, defina nome, preço, tipo (curso, ebook, mentoria) e link de entrega/acesso.", configurePayments: "Configure os meios de pagamento disponíveis (cartão, pix, boleto) e defina a forma de recebimento.", publish: "Gere o link de checkout do produto e conecte à sua página de vendas ou botão de compra.", faq: [{ q: "Preciso ter CNPJ?", a: "As regras variam por plataforma; confira os termos atualizados no site oficial antes de configurar." }, { q: "Consigo emitir cupom de desconto?", a: "Sim, a maioria das plataformas de checkout permite criar cupons dentro do painel do produto." }], url: "https://ggcheckout.com" },
+  { id: "hotmart", name: "Hotmart", description: "Uma das maiores plataformas de produtos digitais do Brasil, com marketplace de afiliados.", createAccount: "Cadastre-se no site com e-mail e complete a verificação de identidade.", registerProduct: "Crie o produto na área de produtor, definindo categoria, preço e formato de entrega.", configurePayments: "Configure meios de pagamento e defina a comissão de afiliados, se desejar usar o marketplace.", publish: "Ative o produto e gere o link de vendas ou página de checkout.", faq: [{ q: "Tem marketplace de afiliados?", a: "Sim, é um dos maiores diferenciais da plataforma." }], url: "https://hotmart.com" },
+  { id: "kiwify", name: "Kiwify", description: "Plataforma de checkout e área de membros com foco em simplicidade e taxas competitivas.", createAccount: "Cadastre-se com e-mail e confirme os dados da conta.", registerProduct: "Crie o produto informando nome, preço e tipo de entrega (área de membros, arquivo, link externo).", configurePayments: "Configure cartão, pix e boleto no painel financeiro.", publish: "Publique o produto e use o checkout gerado na sua página de vendas.", faq: [{ q: "Tem área de membros inclusa?", a: "Sim, a plataforma oferece área de membros integrada." }], url: "https://kiwify.com.br" },
+  { id: "eduzz", name: "Eduzz", description: "Plataforma completa para produtos digitais, com automações de marketing integradas.", createAccount: "Cadastre-se com e-mail e complete a verificação.", registerProduct: "Cadastre o produto e configure a entrega do conteúdo.", configurePayments: "Configure formas de pagamento e regras de comissão de afiliados.", publish: "Publique e obtenha o link de checkout.", faq: [{ q: "Tem automação de e-mail?", a: "Sim, a plataforma inclui ferramentas de automação de marketing." }], url: "https://eduzz.com" },
+  { id: "herospark", name: "HeroSpark", description: "Plataforma completa com página de vendas, checkout e área de membros no mesmo painel.", createAccount: "Cadastre-se com e-mail e escolha o plano.", registerProduct: "Crie o produto e monte a página de vendas com o editor integrado.", configurePayments: "Configure os meios de pagamento na área financeira.", publish: "Publique a página e ative o checkout do produto.", faq: [{ q: "Preciso de outra ferramenta para a página de vendas?", a: "Não necessariamente, a plataforma já inclui editor de página." }], url: "https://herospark.com" },
+  { id: "perfectpay", name: "PerfectPay", description: "Plataforma de checkout com foco em taxas competitivas e recursos para recuperação de vendas.", createAccount: "Cadastre-se com e-mail e complete o cadastro financeiro.", registerProduct: "Cadastre o produto com nome, preço e tipo de entrega.", configurePayments: "Configure formas de pagamento e regras de recuperação de carrinho.", publish: "Gere o link de checkout e conecte à página de vendas.", faq: [{ q: "Tem recuperação automática de vendas?", a: "Sim, é um dos diferenciais da plataforma." }], url: "https://perfectpay.com.br" },
+  { id: "braip", name: "Braip", description: "Plataforma nacional de produtos digitais com marketplace de afiliados.", createAccount: "Cadastre-se com e-mail e confirme os dados.", registerProduct: "Cadastre o produto na área de produtor.", configurePayments: "Configure os meios de pagamento disponíveis.", publish: "Publique o produto e ative o link de checkout.", faq: [{ q: "Tem suporte a afiliados?", a: "Sim, via marketplace próprio." }], url: "https://braip.com" },
+  { id: "cakto", name: "Cakto", description: "Plataforma de checkout voltada para infoprodutores, com processo de configuração simplificado.", createAccount: "Cadastre-se com e-mail e complete a verificação.", registerProduct: "Cadastre o produto e defina o tipo de entrega.", configurePayments: "Configure pagamentos na área financeira.", publish: "Publique e obtenha o link de checkout.", faq: [{ q: "É indicada para iniciantes?", a: "Sim, o processo de configuração é considerado simples." }], url: "https://cakto.com.br" },
+  { id: "lastlink", name: "Lastlink", description: "Plataforma que une checkout, link na bio e área de membros em um único produto.", createAccount: "Cadastre-se com e-mail ou Google.", registerProduct: "Crie o produto e configure a página de vendas integrada.", configurePayments: "Configure os meios de pagamento na área financeira.", publish: "Publique o produto e compartilhe o link único.", faq: [{ q: "Serve para venda por redes sociais?", a: "Sim, é bastante usada para vender direto pelo link da bio." }], url: "https://lastlink.com" },
+  { id: "monetizze", name: "Monetizze", description: "Plataforma brasileira de produtos digitais e físicos, com marketplace de afiliados.", createAccount: "Cadastre-se com e-mail e complete a verificação.", registerProduct: "Cadastre o produto informando categoria e formato.", configurePayments: "Configure formas de pagamento e comissões.", publish: "Publique e gere o link de checkout.", faq: [{ q: "Vende produto físico também?", a: "Sim, a plataforma suporta produtos físicos além dos digitais." }], url: "https://monetizze.com.br" },
+  { id: "ticto", name: "Ticto", description: "Plataforma de checkout com recursos de automação e gestão financeira para produtores.", createAccount: "Cadastre-se com e-mail e complete o cadastro.", registerProduct: "Cadastre o produto na área de produtor.", configurePayments: "Configure os meios de pagamento disponíveis.", publish: "Ative o produto e use o checkout gerado.", faq: [{ q: "Tem gestão financeira integrada?", a: "Sim, é um dos pontos fortes da plataforma." }], url: "https://ticto.com.br" },
+];
+
+const ADS_PLATFORMS = [
+  { id: "meta", name: "Meta Ads", description: "Plataforma de anúncios do Facebook e Instagram, ideal para produtos de consumo amplo e infoprodutos.", createAccount: "Crie um Gerenciador de Negócios (Business Manager), vincule sua página e configure uma conta de anúncios.", createCampaigns: "Defina o objetivo (conversão, tráfego, cadastro), escolha o público, orçamento diário e crie os criativos.", analyzeResults: "Acompanhe CPM, CTR, custo por resultado e ROAS no Gerenciador de Anúncios, comparando conjuntos de anúncios.", checklist: ["Pixel instalado na página de vendas", "Público-alvo definido e testado", "Ao menos 3 variações de criativo", "Orçamento diário definido conforme teste ou escala"], url: "https://business.facebook.com" },
+  { id: "google", name: "Google Ads", description: "Plataforma de anúncios do Google, para pesquisa, display, YouTube e Shopping.", createAccount: "Crie uma conta Google Ads vinculada a uma conta Google e configure o faturamento.", createCampaigns: "Escolha o tipo de campanha (Pesquisa, Display, YouTube), defina palavras-chave ou público e o orçamento.", analyzeResults: "Analise CTR, CPC, taxa de conversão e ROAS no painel de campanhas.", checklist: ["Conversões configuradas corretamente", "Palavras-chave relevantes e negativas definidas", "Página de destino alinhada ao anúncio", "Orçamento e lances revisados"], url: "https://ads.google.com" },
+  { id: "tiktok", name: "TikTok Ads", description: "Plataforma de anúncios em vídeo curto, forte para público jovem e produtos de tendência.", createAccount: "Crie uma conta no TikTok Ads Manager e configure a conta de anúncios.", createCampaigns: "Escolha o objetivo, defina público e orçamento, e suba vídeos verticais como criativo principal.", analyzeResults: "Acompanhe CTR, custo por clique e conversões no painel de campanhas.", checklist: ["Pixel do TikTok instalado", "Vídeos em formato vertical e nativos à plataforma", "Gancho nos primeiros segundos do vídeo", "Testes de diferentes criativos em paralelo"], url: "https://ads.tiktok.com" },
+  { id: "pinterest", name: "Pinterest Ads", description: "Plataforma de anúncios visual, forte para nichos de decoração, moda, planejamento e produtos visuais.", createAccount: "Crie uma conta comercial no Pinterest e configure o Pinterest Ads Manager.", createCampaigns: "Escolha o objetivo, defina público por interesses e crie Pins promovidos com imagens verticais.", analyzeResults: "Acompanhe impressões, cliques e conversões no painel de anúncios.", checklist: ["Tag do Pinterest instalada", "Imagens verticais de alta qualidade", "Descrição otimizada com palavras-chave", "Categoria correta selecionada"], url: "https://ads.pinterest.com" },
+  { id: "linkedin", name: "LinkedIn Ads", description: "Plataforma de anúncios B2B, indicada para produtos e serviços voltados a profissionais e empresas.", createAccount: "Crie uma conta no Campaign Manager do LinkedIn vinculada a uma página de empresa.", createCampaigns: "Defina o objetivo, segmente por cargo, setor ou empresa, e configure o orçamento.", analyzeResults: "Acompanhe CTR, custo por lead e conversões no painel de campanhas.", checklist: ["Página da empresa completa", "Segmentação por cargo/setor definida", "Criativo com linguagem profissional", "Formulário de lead configurado, se aplicável"], url: "https://www.linkedin.com/ads" },
+];
+
+const PROMPT_CATEGORIES = ["Todos", "Copywriting", "Produto", "Redes Sociais", "Anúncios", "E-mail"];
+const PROMPTS = [
+  { id: "p1", title: "Headline de página de vendas", category: "Copywriting", description: "Gera headlines focadas em dor, benefício e urgência.", example: "Crie 5 headlines para a página de vendas de [produto], destacando [principal benefício] para [público-alvo], em tom direto e persuasivo." },
+  { id: "p2", title: "Estrutura de página de vendas", category: "Copywriting", description: "Monta o esqueleto completo de uma página de vendas.", example: "Crie a estrutura completa de uma página de vendas para [produto], com headline, subheadline, dores, solução, benefícios, prova social, oferta, garantia e FAQ." },
+  { id: "p3", title: "Ideia de produto digital", category: "Produto", description: "Gera ideias de infoprodutos a partir de um nicho.", example: "Sugira 5 ideias de infoprodutos para o nicho de [nicho], considerando um público iniciante e com pouco tempo disponível." },
+  { id: "p4", title: "Nome e proposta de valor", category: "Produto", description: "Ajuda a nomear o produto e definir a proposta de valor.", example: "Sugira 5 nomes para um produto sobre [tema] e, para cada um, escreva uma proposta de valor em uma frase." },
+  { id: "p5", title: "Legenda para Instagram", category: "Redes Sociais", description: "Gera legendas com gancho, contexto e chamada para ação.", example: "Escreva 3 legendas para Instagram divulgando [produto/oferta], com gancho na primeira linha e call-to-action no final." },
+  { id: "p6", title: "Roteiro de vídeo curto", category: "Redes Sociais", description: "Roteiro para Reels, TikTok ou Shorts.", example: "Crie um roteiro de vídeo de 30 segundos para TikTok/Reels sobre [tema], com gancho nos primeiros 3 segundos e chamada para ação no final." },
+  { id: "p7", title: "Anúncio para Meta Ads", category: "Anúncios", description: "Copy pronta para anúncio de conversão.", example: "Escreva 3 variações de anúncio para Meta Ads promovendo [produto], cada uma com headline, texto principal e chamada para ação diferente." },
+  { id: "p8", title: "Público-alvo para campanha", category: "Anúncios", description: "Ajuda a definir segmentação de público.", example: "Sugira 3 perfis de público-alvo para uma campanha de [produto], incluindo idade, interesses e dores principais." },
+  { id: "p9", title: "Sequência de e-mails de lançamento", category: "E-mail", description: "Gera uma sequência de e-mails para lançamento de produto.", example: "Crie uma sequência de 5 e-mails de lançamento para [produto], cobrindo aquecimento, conteúdo de valor, prova social, oferta e urgência final." },
+  { id: "p10", title: "E-mail de recuperação de carrinho", category: "E-mail", description: "Reengaja quem abandonou o checkout.", example: "Escreva um e-mail curto de recuperação de carrinho para quem não finalizou a compra de [produto], com tom empático e um incentivo para concluir." },
+];
+
+const TEMPLATE_CATEGORIES = [
+  { id: "landing", title: "Landing Pages", accent: "blue", items: ["Página de captura de e-mail", "Página de vendas de infoproduto", "Página de webinário"] },
+  { id: "vendas", title: "Páginas de Vendas", accent: "violet", items: ["Estrutura AIDA completa", "Página de vendas para mentoria", "Página de vendas para ebook"] },
+  { id: "email", title: "E-mails", accent: "cyan", items: ["Sequência de boas-vindas", "Sequência de lançamento", "E-mail de recuperação de carrinho"] },
+  { id: "whatsapp", title: "WhatsApp", accent: "blue", items: ["Script de atendimento comercial", "Mensagem de follow-up de venda", "Lista de transmissão de oferta"] },
+  { id: "instagram", title: "Instagram", accent: "violet", items: ["Grade de conteúdo semanal", "Roteiro de stories de venda", "Legenda para carrossel educativo"] },
+  { id: "facebook", title: "Facebook", accent: "cyan", items: ["Post de engajamento para grupo", "Anúncio de conversão", "Post de prova social"] },
+  { id: "googleads", title: "Google Ads", accent: "blue", items: ["Anúncio de pesquisa (RSA)", "Estrutura de campanha por funil", "Lista de palavras-chave negativas"] },
+  { id: "tiktokads", title: "TikTok Ads", accent: "violet", items: ["Roteiro de vídeo nativo", "Estrutura de gancho + oferta", "Checklist de criativo vertical"] },
+  { id: "canva", title: "Canva", accent: "cyan", items: ["Template de post para Instagram", "Template de capa para Ebook", "Template de apresentação de vendas"] },
+  { id: "membros", title: "Área de Membros", accent: "blue", items: ["Estrutura de módulos de curso", "Boas-vindas para novo aluno", "Página de conquistas/progresso"] },
+];
+
+const FREE_RESOURCES = [
+  { cat: "Bancos de imagens", tag: "Imagens", items: [{ name: "Unsplash", url: "https://unsplash.com" }, { name: "Pexels", url: "https://pexels.com" }] },
+  { cat: "Bancos de vídeos", tag: "Vídeo", items: [{ name: "Pexels Videos", url: "https://pexels.com/videos" }, { name: "Pixabay", url: "https://pixabay.com" }] },
+  { cat: "Fontes", tag: "Tipografia", items: [{ name: "Google Fonts", url: "https://fonts.google.com" }, { name: "Font Squirrel", url: "https://fontsquirrel.com" }] },
+  { cat: "Ícones", tag: "UI", items: [{ name: "Lucide Icons", url: "https://lucide.dev" }, { name: "Flaticon", url: "https://flaticon.com" }] },
+  { cat: "Mockups", tag: "Apresentação", items: [{ name: "Mockup World", url: "https://mockupworld.co" }, { name: "Smartmockups", url: "https://smartmockups.com" }] },
+  { cat: "Paletas de cores", tag: "Design", items: [{ name: "Coolors", url: "https://coolors.co" }, { name: "Adobe Color", url: "https://color.adobe.com" }] },
+  { cat: "Ferramentas de SEO", tag: "Tráfego", items: [{ name: "Google Search Console", url: "https://search.google.com/search-console" }, { name: "Ubersuggest", url: "https://neilpatel.com/ubersuggest" }] },
+  { cat: "Ferramentas para PDF", tag: "Documentos", items: [{ name: "iLovePDF", url: "https://ilovepdf.com" }, { name: "Smallpdf", url: "https://smallpdf.com" }] },
+  { cat: "Hospedagem", tag: "Infra", items: [{ name: "Hostinger", url: "https://hostinger.com" }, { name: "Vercel", url: "https://vercel.com" }] },
+  { cat: "Domínios", tag: "Infra", items: [{ name: "Registro.br", url: "https://registro.br" }, { name: "Namecheap", url: "https://namecheap.com" }] },
+];
+
+const TUTORIALS = {
+  iniciante: [
+    { id: "t1", title: "Primeiros passos com IA", description: "Como escrever prompts eficazes e escolher a ferramenta certa para cada tarefa.", steps: ["Entenda a diferença entre os principais modelos", "Escreva prompts com contexto, objetivo e formato", "Refine a resposta em vez de recomeçar do zero"], checklist: ["Conta criada em pelo menos uma IA de texto", "Primeiro prompt testado e refinado"], time: "20 min" },
+    { id: "t2", title: "Escolhendo sua primeira ideia de produto", description: "Como validar um nicho e uma ideia de produto digital antes de criar qualquer coisa.", steps: ["Liste 3 problemas que você entende bem", "Pesquise se existe busca/demanda para o tema", "Escolha o formato mais rápido de validar (ebook, mini-curso)"], checklist: ["Nicho definido", "Formato do produto escolhido"], time: "30 min" },
+  ],
+  intermediario: [
+    { id: "t3", title: "Criando sua página de vendas", description: "Estrutura, copy e publicação de uma página de vendas de conversão.", steps: ["Defina a estrutura AIDA da página", "Gere a copy com apoio de IA", "Publique com um criador de sites", "Instale o pixel de rastreamento"], checklist: ["Página publicada", "Pixel instalado", "Checkout conectado"], time: "45 min" },
+    { id: "t4", title: "Configurando seu checkout", description: "Como cadastrar o produto e configurar pagamentos em uma plataforma de checkout.", steps: ["Cadastre o produto na plataforma escolhida", "Configure os meios de pagamento", "Teste uma compra simulada", "Gere o link/botão de checkout"], checklist: ["Produto cadastrado", "Pagamentos configurados", "Compra teste realizada"], time: "30 min" },
+  ],
+  avancado: [
+    { id: "t5", title: "Primeira campanha de tráfego pago", description: "Como estruturar e lançar sua primeira campanha de anúncios com orçamento controlado.", steps: ["Defina o objetivo da campanha", "Configure o público e o orçamento inicial", "Suba pelo menos 3 criativos para teste", "Monitore métricas nas primeiras 48h"], checklist: ["Pixel/tag instalado", "Campanha publicada", "Métricas sendo monitoradas"], time: "50 min" },
+    { id: "t6", title: "Otimizando e escalando campanhas", description: "Como interpretar métricas e decidir entre escalar, pausar ou ajustar uma campanha.", steps: ["Compare CPA/ROAS entre conjuntos de anúncios", "Pause criativos com baixo desempenho", "Aumente orçamento gradualmente nos vencedores", "Teste novos públicos a partir dos melhores resultados"], checklist: ["Criativos vencedores identificados", "Orçamento realocado", "Novo teste de público iniciado"], time: "40 min" },
+  ],
+};
+
+const BONUS_CHECKLISTS = [
+  { title: "Checklist de Lançamento", items: ["Produto criado e revisado", "Página de vendas publicada", "Checkout configurado e testado", "E-mails de lançamento programados", "Campanhas de anúncio prontas para ativar"] },
+  { title: "Checklist Meta Ads", items: ["Pixel instalado e validado", "Público de teste definido", "3+ criativos em teste", "Orçamento diário definido"] },
+  { title: "Checklist Google Ads", items: ["Conversões configuradas", "Palavras-chave e negativas definidas", "Anúncios de pesquisa revisados", "Página de destino alinhada ao anúncio"] },
+  { title: "Checklist Página de Vendas", items: ["Headline testada", "Prova social incluída", "Oferta e garantia claras", "FAQ respondendo objeções principais"] },
+  { title: "Checklist Checkout", items: ["Produto cadastrado corretamente", "Meios de pagamento ativos", "Cupom/oferta configurado se houver", "Compra teste realizada com sucesso"] },
+  { title: "Checklist SEO", items: ["Título e meta descrição otimizados", "Imagens com texto alternativo", "Site responsivo em mobile", "Velocidade de carregamento testada"] },
+];
+
+const UPDATES = [
+  { date: "2026-07-20", title: "Módulo de Biblioteca de Prompts atualizado", desc: "Novos prompts adicionados nas categorias de Anúncios e E-mail." },
+  { date: "2026-07-10", title: "Novo módulo: Bônus", desc: "Checklists de lançamento e links úteis adicionados à plataforma." },
+  { date: "2026-06-28", title: "GG Checkout destacada no módulo de Checkout", desc: "Página completa com passo a passo de configuração." },
+  { date: "2026-06-15", title: "Painel administrativo (beta)", desc: "Estrutura inicial para adicionar novos conteúdos futuramente." },
+];
+
+const MISSIONS = [
+  { id: "m1", title: "Escolher uma ideia de produto", desc: "Defina o nicho e o formato do seu primeiro produto digital.", xp: 50 },
+  { id: "m2", title: "Criar identidade visual", desc: "Nome, logo simples e paleta de cores do seu produto/marca.", xp: 50 },
+  { id: "m3", title: "Criar o produto", desc: "Produza o conteúdo principal (curso, ebook, mentoria).", xp: 100 },
+  { id: "m4", title: "Criar a página de vendas", desc: "Monte e publique a página que vai converter visitantes em compradores.", xp: 100 },
+  { id: "m5", title: "Configurar a GG Checkout", desc: "Cadastre o produto e configure os meios de pagamento.", xp: 75 },
+  { id: "m6", title: "Publicar o produto", desc: "Deixe o produto disponível para compra e acesso.", xp: 75 },
+  { id: "m7", title: "Criar campanhas no Meta Ads", desc: "Configure sua primeira campanha no Facebook/Instagram.", xp: 100 },
+  { id: "m8", title: "Criar campanhas no Google Ads", desc: "Configure sua primeira campanha de pesquisa ou display.", xp: 100 },
+  { id: "m9", title: "Criar campanhas no TikTok Ads", desc: "Configure sua primeira campanha em vídeo curto.", xp: 100 },
+  { id: "m10", title: "Fazer as primeiras vendas", desc: "Acompanhe métricas e ajuste até a primeira conversão.", xp: 150 },
+  { id: "m11", title: "Escalar o negócio", desc: "Aumente orçamento e produção com base nos dados coletados.", xp: 150 },
+];
+
+const ACHIEVEMENTS = [
+  { id: "a1", title: "Primeiro passo", desc: "Concluiu a primeira ferramenta", icon: Flame, check: (s) => s.completedTools.size >= 1 },
+  { id: "a2", title: "Explorador", desc: "Concluiu 5 ferramentas", icon: Layers, check: (s) => s.completedTools.size >= 5 },
+  { id: "a3", title: "Estrategista", desc: "Salvou 3 favoritos", icon: Star, check: (s) => s.favorites.size >= 3 },
+  { id: "a4", title: "Em movimento", desc: "Concluiu a primeira missão", icon: Rocket, check: (s) => s.missionsDone.size >= 1 },
+  { id: "a5", title: "Metade do caminho", desc: "Concluiu metade das missões", icon: Award, check: (s) => s.missionsDone.size >= Math.ceil(MISSIONS.length / 2) },
+  { id: "a6", title: "Lançado", desc: "Concluiu todas as missões", icon: BadgeCheck, check: (s) => s.missionsDone.size === MISSIONS.length },
+];
+
+const ACTIVITY_DATA = [
+  { day: "Seg", xp: 20 }, { day: "Ter", xp: 45 }, { day: "Qua", xp: 30 },
+  { day: "Qui", xp: 60 }, { day: "Sex", xp: 40 }, { day: "Sáb", xp: 75 }, { day: "Dom", xp: 55 },
+];
+
+const NOTIFICATIONS = [
+  { id: 1, title: "Novo módulo de Bônus disponível", time: "há 2 dias", unread: true },
+  { id: 2, title: "GG Checkout ganhou página em destaque", time: "há 5 dias", unread: true },
+  { id: 3, title: "Sua sequência de acesso está em alta", time: "há 1 semana", unread: false },
+];
+
+/* =========================================================================
+   Componentes de apoio
+   ========================================================================= */
+
+function Progress({ value, className = "", accent = "sky" }) {
+  const grad = accent === "violet" ? "from-violet-400 to-fuchsia-600" : accent === "cyan" ? "from-cyan-400 to-sky-600" : "from-sky-400 to-blue-600";
+  return (
+    <div className={`h-1.5 w-full rounded-full bg-white/10 overflow-hidden ${className}`}>
+      <div className={`h-full rounded-full bg-gradient-to-r ${grad} transition-all duration-700 ease-out`} style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
+    </div>
+  );
+}
+
+function Badge({ children, tone = "blue" }) {
+  const tones = {
+    blue: "bg-sky-500/10 text-sky-300 border-sky-500/30",
+    violet: "bg-violet-500/10 text-violet-300 border-violet-500/30",
+    cyan: "bg-cyan-500/10 text-cyan-300 border-cyan-500/30",
+    green: "bg-emerald-500/10 text-emerald-300 border-emerald-500/30",
+    gray: "bg-white/5 text-slate-400 border-white/10",
+  };
+  return <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${tones[tone]}`}>{children}</span>;
+}
+
+function GlassCard({ children, className = "", onClick, interactive = true, glow = false }) {
+  return (
+    <div
+      onClick={onClick}
+      className={`relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[rgba(17,24,39,0.95)] shadow-[0_8px_30px_-12px_rgba(0,0,0,0.65),0_1px_0_0_rgba(255,255,255,0.05)_inset] transition-all duration-200 ease-out
+        ${interactive ? `cursor-pointer hover:border-sky-400/40 hover:-translate-y-1 hover:scale-[1.01] ${glow ? "hover:shadow-[0_0_45px_-10px_rgba(56,189,248,0.55)]" : "hover:shadow-[0_16px_45px_-15px_rgba(0,0,0,0.8)]"}` : ""}
+        ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function ExternalLinkButton({ url, label = "Acessar site oficial" }) {
+  return (
+    <a
+      href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
+      className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_0_28px_-6px_rgba(56,189,248,0.85)] transition-all duration-200 hover:scale-[1.03] hover:shadow-[0_0_36px_-4px_rgba(56,189,248,1)] active:scale-[0.97]"
+    >
+      {label} <ExternalLink size={15} className="transition-transform group-hover:translate-x-0.5" />
+    </a>
+  );
+}
+
+function FavoriteButton({ active, onToggle }) {
+  return (
+    <button
+      onClick={(e) => { e.stopPropagation(); onToggle(); }}
+      aria-label="Favoritar"
+      className={`rounded-lg p-1.5 transition-all duration-200 hover:scale-110 active:scale-95 ${active ? "text-amber-400" : "text-slate-500 hover:text-amber-300"}`}
+    >
+      <Star size={17} fill={active ? "currentColor" : "none"} />
+    </button>
+  );
+}
+
+function CopyButton({ text, small = false }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      onClick={(e) => { e.stopPropagation(); navigator.clipboard?.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
+      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all duration-200 active:scale-95 ${copied ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-300" : "border-white/10 bg-white/5 text-slate-300 hover:border-sky-400/40 hover:text-sky-300"}`}
+    >
+      {copied ? <><Check size={13} /> Copiado</> : <><Copy size={13} /> Copiar</>}
+    </button>
+  );
+}
+
+function SectionTitle({ eyebrow, title, desc, right }) {
+  return (
+    <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        {eyebrow && <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-sky-400">{eyebrow}</p>}
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">{title}</h1>
+        {desc && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-400">{desc}</p>}
+      </div>
+      {right}
+    </div>
+  );
+}
+
+/* Gera conteúdo de "Melhores práticas" e "Erros comuns" com base no nome/contexto do item,
+   substituindo os espaços que antes eram reservados para vídeo por conteúdo escrito útil. */
+function genBestPractices(name, category = "ferramenta") {
+  return [
+    `Reserve um tempo para explorar as configurações de ${name} antes de usar em um projeto real.`,
+    `Salve os melhores resultados e prompts/passos que funcionaram, para reaproveitar depois.`,
+    `Combine ${name} com uma revisão humana antes de publicar qualquer resultado para o público.`,
+    `Documente o processo em um checklist próprio, adaptando os passos deste guia à sua rotina.`,
+  ];
+}
+function genCommonMistakes(name) {
+  return [
+    `Publicar o resultado de ${name} sem revisar antes.`,
+    `Não ler os termos de uso ao gerar conteúdo com fins comerciais.`,
+    `Testar apenas uma variação em vez de comparar algumas opções antes de decidir.`,
+    `Ignorar as atualizações da ferramenta, perdendo recursos novos que facilitariam o trabalho.`,
+  ];
+}
+
+function genFaq(name) {
+  return [
+    { q: `Preciso saber programar para usar ${name}?`, a: "Ajuda, mas a maioria dos recursos hoje é guiada por interface visual ou por instruções em texto, então dá para começar mesmo sem experiência técnica." },
+    { q: `Existe plano gratuito em ${name}?`, a: "Geralmente sim, com limites de uso. Verifique sempre os planos e preços atualizados diretamente no site oficial antes de assinar." },
+    { q: "Consigo migrar meu projeto para outra ferramenta depois?", a: "Na maioria dos casos sim, mas o processo varia. Vale revisar a documentação oficial sobre exportação antes de decidir." },
+  ];
+}
+
+function FaqBlock({ items }) {
+  return (
+    <GlassCard interactive={false} className="p-6">
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-sky-400"><HelpCircle size={15} /> Perguntas frequentes</h2>
+      <div className="space-y-4">{items.map((f, i) => <div key={i}><p className="mb-1 text-sm font-semibold text-white">{f.q}</p><p className="text-sm text-slate-400">{f.a}</p></div>)}</div>
+    </GlassCard>
+  );
+}
+
+function BestPracticesBlock({ name }) {
+  return (
+    <GlassCard interactive={false} className="mb-5 p-6">
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-sky-400"><Lightbulb size={15} /> Melhores práticas</h2>
+      <ul className="space-y-2">{genBestPractices(name).map((t, i) => <li key={i} className="flex gap-2 text-sm text-slate-300"><CircleCheck size={14} className="mt-0.5 shrink-0 text-emerald-400" />{t}</li>)}</ul>
+    </GlassCard>
+  );
+}
+function CommonMistakesBlock({ name }) {
+  return (
+    <GlassCard interactive={false} className="mb-5 p-6">
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-sky-400"><AlertTriangle size={15} /> Erros comuns</h2>
+      <ul className="space-y-2">{genCommonMistakes(name).map((t, i) => <li key={i} className="flex gap-2 text-sm text-slate-300"><AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-400" />{t}</li>)}</ul>
+    </GlassCard>
+  );
+}
+
+function ModuleBanner({ accent = "blue", icon: Icon, title }) {
+  const a = ACCENTS[accent];
+  return (
+    <div className={`relative flex h-32 items-center gap-4 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${a.grad} bg-opacity-10 px-6 sm:h-40`}
+      style={{ backgroundImage: "radial-gradient(circle at 20% 20%, rgba(255,255,255,0.08), transparent 55%)" }}>
+      <div className={`absolute inset-0 bg-gradient-to-br ${a.grad} opacity-[0.12]`} />
+      <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/5 blur-2xl" />
+      <div className={`relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${a.grad} ${a.glow}`}>
+        <Icon size={30} className="text-white" />
+      </div>
+      <div className="relative">
+        <p className="text-xs font-semibold uppercase tracking-wider text-slate-300/80">Módulo</p>
+        <h1 className="text-xl font-bold text-white sm:text-2xl">{title}</h1>
+      </div>
+    </div>
+  );
+}
+
+/* Fade transition wrapper for route changes */
+function PageTransition({ routeKey, children }) {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => { setVisible(false); const t = requestAnimationFrame(() => setVisible(true)); return () => cancelAnimationFrame(t); }, [routeKey]);
+  return <div className={`transition-all duration-300 ease-out ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1"}`}>{children}</div>;
+}
+
+/* =========================================================================
+   App
+   ========================================================================= */
+
+function App() {
+  const [route, setRoute] = useState({ page: "dashboard", id: null });
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [favorites, setFavorites] = useState(() => new Set());
+  const [completedTools, setCompletedTools] = useState(() => new Set());
+  const [missionsDone, setMissionsDone] = useState(() => new Set());
+  const [promptFilter, setPromptFilter] = useState("Todos");
+  const [tutorialLevel, setTutorialLevel] = useState("iniciante");
+  const [adminItems, setAdminItems] = useState([]);
+  const [adminForm, setAdminForm] = useState({ module: "ia", title: "" });
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+  const go = useCallback((page, id = null) => {
+    setRoute({ page, id });
+    setMobileOpen(false);
+    window?.scrollTo?.({ top: 0, behavior: "smooth" });
+  }, []);
+
+  const toggleFavorite = useCallback((key) => {
+    setFavorites((prev) => { const next = new Set(prev); next.has(key) ? next.delete(key) : next.add(key); return next; });
+  }, []);
+  const toggleCompleted = useCallback((key) => {
+    setCompletedTools((prev) => { const next = new Set(prev); next.has(key) ? next.delete(key) : next.add(key); return next; });
+  }, []);
+  const toggleMission = useCallback((id) => {
+    setMissionsDone((prev) => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
+  }, []);
+
+  const searchIndex = useMemo(() => {
+    const idx = [];
+    AI_TOOLS.forEach((t) => idx.push({ key: `ia:${t.id}`, title: t.name, sub: t.tagline, page: "ia-detail", id: t.id, icon: Bot }));
+    SITE_BUILDERS.forEach((t) => idx.push({ key: `sites:${t.id}`, title: t.name, sub: t.description, page: "sites-detail", id: t.id, icon: Globe2 }));
+    CHECKOUTS.forEach((t) => idx.push({ key: `checkout:${t.id}`, title: t.name, sub: t.description, page: "checkout-detail", id: t.id, icon: CreditCard }));
+    ADS_PLATFORMS.forEach((t) => idx.push({ key: `ads:${t.id}`, title: t.name, sub: t.description, page: "ads-detail", id: t.id, icon: Megaphone }));
+    PROMPTS.forEach((t) => idx.push({ key: `prompt:${t.id}`, title: t.title, sub: t.description, page: "prompts", id: t.id, icon: Sparkles }));
+    return idx;
+  }, []);
+
+  const searchResults = useMemo(() => {
+    if (!search.trim()) return [];
+    const q = search.toLowerCase();
+    return searchIndex.filter((i) => i.title.toLowerCase().includes(q) || i.sub?.toLowerCase().includes(q)).slice(0, 8);
+  }, [search, searchIndex]);
+
+  const totalToolsCount = AI_TOOLS.length + SITE_BUILDERS.length + CHECKOUTS.length + ADS_PLATFORMS.length;
+  const overallProgress = Math.round((completedTools.size / totalToolsCount) * 100);
+  const missionsProgress = Math.round((missionsDone.size / MISSIONS.length) * 100);
+
+  const xp = useMemo(() => {
+    const fromTools = completedTools.size * 15;
+    const fromMissions = MISSIONS.filter((m) => missionsDone.has(m.id)).reduce((s, m) => s + m.xp, 0);
+    return fromTools + fromMissions;
+  }, [completedTools, missionsDone]);
+  const level = Math.floor(xp / 200) + 1;
+  const xpIntoLevel = xp % 200;
+  const state = { completedTools, favorites, missionsDone };
+  const unlockedAchievements = ACHIEVEMENTS.filter((a) => a.check(state));
+
+  const routeKey = `${route.page}-${route.id}`;
+
+  return (
+    <div className="flex min-h-screen w-full text-slate-200" style={{ fontFamily: "Inter, system-ui, sans-serif", background: "#09090B" }}>
+      {/* fundo premium: gradiente suave em camadas, sem grades ou padrões */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute inset-0" style={{ background: "linear-gradient(160deg, #09090B 0%, #111827 55%, #1E293B 100%)" }} />
+        <div className="absolute -left-40 -top-40 h-[560px] w-[560px] rounded-full bg-blue-600/[0.16] blur-[140px]" />
+        <div className="absolute -right-40 top-1/4 h-[520px] w-[520px] rounded-full bg-violet-500/[0.14] blur-[140px]" />
+        <div className="absolute bottom-0 left-1/3 h-[420px] w-[420px] rounded-full bg-cyan-500/[0.08] blur-[140px]" />
+      </div>
+
+      <Sidebar route={route} go={go} sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} level={level} />
+
+      <div className={`relative flex min-h-screen w-full flex-col transition-all duration-300 ${sidebarOpen ? "lg:pl-80" : "lg:pl-24"}`}>
+        <Navbar
+          go={go} search={search} setSearch={setSearch} searchOpen={searchOpen} setSearchOpen={setSearchOpen}
+          searchResults={searchResults} setMobileOpen={setMobileOpen}
+          notifOpen={notifOpen} setNotifOpen={setNotifOpen} userMenuOpen={userMenuOpen} setUserMenuOpen={setUserMenuOpen}
+        />
+
+        <main className="relative z-10 flex-1 px-4 py-8 sm:px-8 lg:px-10">
+          <PageTransition routeKey={routeKey}>
+            {route.page === "dashboard" && (
+              <Dashboard go={go} overallProgress={overallProgress} missionsProgress={missionsProgress} favorites={favorites} searchIndex={searchIndex}
+                xp={xp} level={level} xpIntoLevel={xpIntoLevel} unlockedAchievements={unlockedAchievements} completedTools={completedTools} missionsDone={missionsDone} />
+            )}
+
+            {route.page === "ia" && (
+              <ToolGrid moduleId="ia" title="Inteligências Artificiais" desc="20 ferramentas de IA organizadas por categoria — descubra para que servem, como criar conta e como usar."
+                items={AI_TOOLS} icon={Bot} onOpen={(id) => go("ia-detail", id)} favorites={favorites} toggleFavorite={toggleFavorite} favKeyPrefix="ia" completed={completedTools} />
+            )}
+            {route.page === "ia-detail" && (
+              <AIToolDetail tool={AI_TOOLS.find((t) => t.id === route.id)} go={go} favorites={favorites} toggleFavorite={toggleFavorite} completed={completedTools} toggleCompleted={toggleCompleted} />
+            )}
+
+            {route.page === "sites" && (
+              <SimpleGrid moduleId="sites" title="Criadores de Sites" desc="Construa páginas e produtos digitais sem escrever código." items={SITE_BUILDERS} icon={Globe2}
+                onOpen={(id) => go("sites-detail", id)} favorites={favorites} toggleFavorite={toggleFavorite} favKeyPrefix="sites" />
+            )}
+            {route.page === "sites-detail" && <SiteBuilderDetail item={SITE_BUILDERS.find((t) => t.id === route.id)} go={go} favorites={favorites} toggleFavorite={toggleFavorite} />}
+
+            {route.page === "checkout" && (
+              <SimpleGrid moduleId="checkout" title="Plataformas de Checkout" desc="Venda e receba com segurança. GG Checkout é a plataforma em destaque." items={CHECKOUTS} icon={CreditCard}
+                onOpen={(id) => go("checkout-detail", id)} favorites={favorites} toggleFavorite={toggleFavorite} favKeyPrefix="checkout" featuredId="ggcheckout" />
+            )}
+            {route.page === "checkout-detail" && <CheckoutDetail item={CHECKOUTS.find((t) => t.id === route.id)} go={go} favorites={favorites} toggleFavorite={toggleFavorite} />}
+
+            {route.page === "ads" && (
+              <SimpleGrid moduleId="ads" title="Plataformas de Anúncios" desc="Tráfego pago nas principais redes para escalar suas vendas." items={ADS_PLATFORMS} icon={Megaphone}
+                onOpen={(id) => go("ads-detail", id)} favorites={favorites} toggleFavorite={toggleFavorite} favKeyPrefix="ads" />
+            )}
+            {route.page === "ads-detail" && <AdsDetail item={ADS_PLATFORMS.find((t) => t.id === route.id)} go={go} favorites={favorites} toggleFavorite={toggleFavorite} />}
+
+            {route.page === "prompts" && <PromptsPage promptFilter={promptFilter} setPromptFilter={setPromptFilter} favorites={favorites} toggleFavorite={toggleFavorite} highlightId={route.id} />}
+            {route.page === "templates" && <TemplatesPage go={go} />}
+            {route.page === "recursos" && <ResourcesPage />}
+            {route.page === "tutoriais" && <TutorialsPage tutorialLevel={tutorialLevel} setTutorialLevel={setTutorialLevel} />}
+            {route.page === "bonus" && <BonusPage />}
+            {route.page === "updates" && <UpdatesPage />}
+            {route.page === "missoes" && <MissionsPage missionsDone={missionsDone} toggleMission={toggleMission} progress={missionsProgress} xp={xp} level={level} xpIntoLevel={xpIntoLevel} unlockedAchievements={unlockedAchievements} />}
+            {route.page === "admin" && <AdminPage adminItems={adminItems} setAdminItems={setAdminItems} adminForm={adminForm} setAdminForm={setAdminForm} />}
+            {route.page === "favoritos" && <FavoritesPage favorites={favorites} toggleFavorite={toggleFavorite} go={go} />}
+            {route.page === "perfil" && <ProfilePage completedTools={completedTools} favorites={favorites} missionsDone={missionsDone} xp={xp} level={level} totalToolsCount={totalToolsCount} />}
+          </PageTransition>
+        </main>
+
+        <footer className="relative z-10 border-t border-white/5 px-4 py-6 text-center text-xs text-slate-600 sm:px-8">
+          IA Lucrativa PRO — plataforma preparada para expansão contínua de módulos e conteúdos.
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================================
+   Sidebar & Navbar
+   ========================================================================= */
+
+function NavItem({ icon: Icon, label, active, onClick, collapsed }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`group relative flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-3.5 py-3 text-sm font-medium transition-all duration-200 active:scale-[0.98]
+        ${active ? "bg-gradient-to-r from-sky-500/20 to-blue-600/5 text-sky-300 border border-sky-500/30 shadow-[0_0_20px_-8px_rgba(56,189,248,0.5)]" : "text-slate-400 hover:bg-white/[0.06] hover:text-slate-200 hover:translate-x-0.5 border border-transparent"}`}
+    >
+      {active && <span className="absolute left-0 top-1/2 h-6 w-0.5 -translate-y-1/2 rounded-full bg-sky-400 shadow-[0_0_8px_1px_rgba(56,189,248,0.8)]" />}
+      <Icon size={20} className={active ? "text-sky-400" : "text-slate-500 group-hover:text-slate-300"} />
+      {!collapsed && <span className="truncate">{label}</span>}
+    </button>
+  );
+}
+
+function Sidebar({ route, go, sidebarOpen, setSidebarOpen, mobileOpen, setMobileOpen, level }) {
+  const topLevel = [{ page: "dashboard", label: "Dashboard", icon: LayoutDashboard }, { page: "missoes", label: "Missões", icon: Rocket }];
+  const modulesNav = MODULES.map((m) => ({ page: m.id, label: m.title, icon: m.icon }));
+  const bottomLevel = [{ page: "favoritos", label: "Favoritos", icon: Star }, { page: "perfil", label: "Perfil", icon: User }, { page: "admin", label: "Painel Admin", icon: ShieldCheck }];
+  const isActive = (page) => route.page === page || route.page === `${page}-detail`;
+
+  const content = (collapsed) => (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-3 px-4 py-6">
+        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 via-blue-500 to-violet-600 shadow-[0_0_25px_-4px_rgba(56,189,248,0.8)]">
+          <Zap size={21} className="text-white" />
+        </div>
+        {!collapsed && (
+          <div className="min-w-0">
+            <p className="truncate text-base font-bold text-white">IA Lucrativa</p>
+            <p className="text-[10px] font-semibold tracking-wider bg-gradient-to-r from-sky-400 to-violet-400 bg-clip-text text-transparent">PRO</p>
+          </div>
+        )}
+      </div>
+
+      <nav className="flex-1 space-y-1.5 overflow-y-auto px-3.5 pb-4">
+        {topLevel.map((i) => <NavItem key={i.page} icon={i.icon} label={i.label} active={isActive(i.page)} onClick={() => go(i.page)} collapsed={collapsed} />)}
+        <div className={`my-3 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent ${collapsed ? "mx-1" : ""}`} />
+        {!collapsed && <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-600">Módulos</p>}
+        {modulesNav.map((i) => <NavItem key={i.page} icon={i.icon} label={i.label} active={isActive(i.page)} onClick={() => go(i.page)} collapsed={collapsed} />)}
+        <div className={`my-3 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent ${collapsed ? "mx-1" : ""}`} />
+        {bottomLevel.map((i) => <NavItem key={i.page} icon={i.icon} label={i.label} active={isActive(i.page)} onClick={() => go(i.page)} collapsed={collapsed} />)}
+      </nav>
+
+      {!collapsed && (
+        <div className="mx-2.5 mb-2 rounded-xl border border-white/10 bg-gradient-to-br from-sky-500/10 to-violet-500/10 p-3">
+          <div className="mb-1.5 flex items-center justify-between text-xs">
+            <span className="flex items-center gap-1 font-semibold text-white"><Flame size={13} className="text-amber-400" /> Nível {level}</span>
+          </div>
+          <Progress value={((level * 200) % 200) === 0 ? 0 : 40} />
+        </div>
+      )}
+
+      <div className="border-t border-white/5 p-3">
+        <button onClick={() => setSidebarOpen((v) => !v)} className="hidden w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/10 py-2 text-xs font-medium text-slate-400 transition-colors hover:border-sky-400/30 hover:text-slate-200 active:scale-95 lg:flex">
+          {collapsed ? <ChevronRight size={15} /> : <><ChevronLeft size={15} /> Recolher</>}
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      <aside className={`fixed inset-y-0 left-0 z-30 hidden border-r border-white/[0.08] bg-[rgba(9,9,11,0.92)] backdrop-blur-xl transition-all duration-300 lg:flex ${sidebarOpen ? "w-80" : "w-24"}`}>
+        {content(!sidebarOpen)}
+      </aside>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-80 border-r border-white/[0.08] bg-[rgba(9,9,11,0.97)] backdrop-blur-xl animate-[slideIn_0.25s_ease-out]">
+            <button onClick={() => setMobileOpen(false)} className="absolute right-3 top-4 cursor-pointer text-slate-400 transition-colors hover:text-white active:scale-90"><X size={20} /></button>
+            {content(false)}
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Navbar({ go, search, setSearch, searchOpen, setSearchOpen, searchResults, setMobileOpen, notifOpen, setNotifOpen, userMenuOpen, setUserMenuOpen }) {
+  const unread = NOTIFICATIONS.filter((n) => n.unread).length;
+  return (
+    <header className="sticky top-0 z-20 border-b border-white/[0.08] bg-[rgba(9,9,11,0.85)] backdrop-blur-xl px-4 py-4 sm:px-8 lg:px-10">
+      <div className="flex items-center gap-3">
+        <button onClick={() => setMobileOpen(true)} className="cursor-pointer rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/10 active:scale-90 lg:hidden"><Menu size={20} /></button>
+
+        <div className="relative flex-1 max-w-xl">
+          <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+          <input
+            value={search} onChange={(e) => { setSearch(e.target.value); setSearchOpen(true); }} onFocus={() => setSearchOpen(true)}
+            onBlur={() => setTimeout(() => setSearchOpen(false), 150)} placeholder="Buscar ferramentas, prompts, plataformas..."
+            className="w-full rounded-xl border border-white/[0.12] bg-[#11141d] py-2.5 pl-10 pr-3 text-sm text-slate-200 placeholder:text-slate-500 outline-none transition-all duration-200 focus:border-sky-400/60 focus:bg-[#151926] focus:shadow-[0_0_0_4px_rgba(56,189,248,0.12)]"
+          />
+          {searchOpen && search.trim() && (
+            <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-xl border border-white/10 bg-[rgba(11,14,23,0.98)] p-1.5 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.8)] backdrop-blur-xl animate-[fadeIn_0.15s_ease-out]">
+              {searchResults.length === 0 && <p className="p-3 text-sm text-slate-500">Nenhum resultado para "{search}"</p>}
+              {searchResults.map((r) => {
+                const Icon = r.icon;
+                return (
+                  <button key={r.key} onMouseDown={() => { go(r.page, r.id); setSearch(""); }} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-white/10 active:scale-[0.98]">
+                    <Icon size={16} className="shrink-0 text-sky-400" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm text-slate-200">{r.title}</p>
+                      <p className="truncate text-xs text-slate-500">{r.sub}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <button onClick={() => go("favoritos")} className="hidden cursor-pointer rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-amber-300 active:scale-90 sm:block"><Star size={19} /></button>
+
+        <div className="relative hidden sm:block">
+          <button onClick={() => { setNotifOpen((v) => !v); setUserMenuOpen(false); }} className="relative cursor-pointer rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-sky-300 active:scale-90">
+            <Bell size={19} />
+            {unread > 0 && <span className="absolute right-1.5 top-1.5 flex h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_6px_2px_rgba(56,189,248,0.7)]" />}
+          </button>
+          {notifOpen && (
+            <div className="absolute right-0 top-full z-30 mt-2 w-80 rounded-xl border border-white/10 bg-[rgba(11,14,23,0.98)] p-2 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.8)] backdrop-blur-xl animate-[fadeIn_0.15s_ease-out]">
+              <p className="px-2 py-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Notificações</p>
+              {NOTIFICATIONS.map((n) => (
+                <div key={n.id} className="flex items-start gap-2.5 rounded-lg px-2 py-2.5 hover:bg-white/10">
+                  <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${n.unread ? "bg-sky-400" : "bg-slate-700"}`} />
+                  <div>
+                    <p className="text-sm text-slate-200">{n.title}</p>
+                    <p className="text-xs text-slate-500">{n.time}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="relative">
+          <button onClick={() => { setUserMenuOpen((v) => !v); setNotifOpen(false); }} className="flex cursor-pointer items-center gap-1.5 rounded-full transition-transform hover:scale-105 active:scale-95">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 via-blue-500 to-violet-600 text-sm font-semibold text-white shadow-[0_0_15px_-2px_rgba(56,189,248,0.6)]">
+              <User size={16} />
+            </div>
+            <ChevronDown size={14} className="hidden text-slate-500 sm:block" />
+          </button>
+          {userMenuOpen && (
+            <div className="absolute right-0 top-full z-30 mt-2 w-52 rounded-xl border border-white/10 bg-[rgba(11,14,23,0.98)] p-1.5 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.8)] backdrop-blur-xl animate-[fadeIn_0.15s_ease-out]">
+              <button onClick={() => { go("perfil"); setUserMenuOpen(false); }} className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-300 transition-colors hover:bg-white/10 active:scale-[0.98]"><User size={15} /> Perfil</button>
+              <button onClick={() => { go("perfil"); setUserMenuOpen(false); }} className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-300 transition-colors hover:bg-white/10 active:scale-[0.98]"><Settings size={15} /> Configurações</button>
+              <div className="my-1 h-px bg-white/5" />
+              <button onClick={() => { setUserMenuOpen(false); if (typeof window !== "undefined") window.confirm("Deseja encerrar a sessão?"); go("dashboard"); }} className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-400 transition-colors hover:bg-red-500/10 active:scale-[0.98]"><LogOut size={15} /> Sair</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/* =========================================================================
+   Dashboard
+   ========================================================================= */
+
+function Dashboard({ go, overallProgress, missionsProgress, favorites, searchIndex, xp, level, xpIntoLevel, unlockedAchievements, completedTools, missionsDone }) {
+  const favItems = searchIndex.filter((i) => favorites.has(i.key)).slice(0, 4);
+  const recentAccess = [MODULES[0], MODULES[4], MODULES[2]];
+  const recommended = MODULES.filter((m) => !["updates"].includes(m.id)).slice(0, 3);
+
+  return (
+    <div>
+      {/* Banner de boas-vindas */}
+      <div className="relative mb-8 overflow-hidden rounded-3xl border border-white/10 p-6 shadow-[0_20px_60px_-20px_rgba(37,99,235,0.35)] sm:p-8" style={{ background: "linear-gradient(135deg, #1d4ed8 0%, #1e293b 48%, #6d28d9 100%)" }}>
+        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-sky-400/25 blur-3xl" />
+        <div className="absolute -bottom-20 left-1/4 h-56 w-56 rounded-full bg-violet-400/25 blur-3xl" />
+        <div className="absolute inset-0 rounded-3xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]" />
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sky-300"><Flame size={13} /> Bem-vindo de volta</p>
+            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Vamos transformar sua ideia em produto hoje.</h1>
+            <p className="mt-2 max-w-xl text-sm text-slate-200/90">Cada módulo concluído te aproxima da sua primeira venda. Continue de onde parou ou explore uma nova ferramenta.</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-4 rounded-2xl border border-white/[0.15] bg-[rgba(9,9,11,0.55)] p-4 backdrop-blur-sm">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-violet-500 text-lg font-bold text-white shadow-[0_0_25px_-4px_rgba(56,189,248,0.9)]">
+              {level}
+            </div>
+            <div className="w-32">
+              <p className="mb-1 text-xs text-slate-200/90">Nível {level} · {xp} XP</p>
+              <Progress value={(xpIntoLevel / 200) * 100} accent="violet" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="mb-10 grid grid-cols-2 gap-5 lg:grid-cols-4">
+        <GlassCard interactive={false} className="p-6">
+          <div className="mb-4 flex items-center justify-between"><span className="text-xs font-medium text-slate-400">Progresso geral</span><TrendingUp size={16} className="text-sky-400" /></div>
+          <p className="mb-3 text-3xl font-bold text-white">{overallProgress}%</p>
+          <Progress value={overallProgress} />
+        </GlassCard>
+        <GlassCard interactive={false} className="p-6">
+          <div className="mb-4 flex items-center justify-between"><span className="text-xs font-medium text-slate-400">Missões</span><Rocket size={16} className="text-violet-400" /></div>
+          <p className="mb-3 text-3xl font-bold text-white">{missionsProgress}%</p>
+          <Progress value={missionsProgress} accent="violet" />
+        </GlassCard>
+        <GlassCard interactive={false} className="p-6">
+          <div className="mb-4 flex items-center justify-between"><span className="text-xs font-medium text-slate-400">Concluídos</span><CircleCheck size={16} className="text-cyan-400" /></div>
+          <p className="text-3xl font-bold text-white">{completedTools.size}</p>
+        </GlassCard>
+        <GlassCard interactive={false} className="p-6">
+          <div className="mb-4 flex items-center justify-between"><span className="text-xs font-medium text-slate-400">Favoritos</span><Star size={16} className="text-amber-400" /></div>
+          <p className="text-3xl font-bold text-white">{favorites.size}</p>
+        </GlassCard>
+      </div>
+
+      {/* Gráfico de atividade */}
+      <div className="mb-10 grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <GlassCard interactive={false} className="p-6 lg:col-span-2">
+          <div className="mb-5 flex items-center justify-between">
+            <div>
+              <p className="text-base font-semibold text-white">Atividade da semana</p>
+              <p className="text-xs text-slate-400">XP conquistado por dia</p>
+            </div>
+            <Badge tone="blue">+{ACTIVITY_DATA.reduce((s, d) => s + d.xp, 0)} XP</Badge>
+          </div>
+          <div className="h-52 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={ACTIVITY_DATA} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="xpGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.5} />
+                    <stop offset="100%" stopColor="#38bdf8" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <XAxis dataKey="day" stroke="#475569" fontSize={11} tickLine={false} axisLine={false} />
+                <Tooltip contentStyle={{ background: "#0b0e17", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, fontSize: 12 }} labelStyle={{ color: "#94a3b8" }} />
+                <Area type="monotone" dataKey="xp" stroke="#38bdf8" strokeWidth={2} fill="url(#xpGrad)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </GlassCard>
+
+        <GlassCard interactive={false} className="p-6">
+          <p className="mb-4 text-base font-semibold text-white">Conquistas</p>
+          <div className="space-y-2.5">
+            {ACHIEVEMENTS.map((a) => {
+              const unlocked = unlockedAchievements.some((u) => u.id === a.id);
+              const Icon = a.icon;
+              return (
+                <div key={a.id} className={`flex items-center gap-3 rounded-xl border p-2.5 transition-colors ${unlocked ? "border-amber-400/30 bg-amber-500/[0.08]" : "border-white/[0.08] bg-[rgba(17,24,39,0.7)] opacity-60"}`}>
+                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${unlocked ? "bg-amber-500/20 text-amber-300" : "bg-white/5 text-slate-600"}`}><Icon size={15} /></div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-slate-200">{a.title}</p>
+                    <p className="truncate text-[11px] text-slate-500">{a.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </GlassCard>
+      </div>
+
+      {/* Últimos acessos + favoritos */}
+      <div className="mb-10 grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div>
+          <SectionTitle eyebrow="Continue de onde parou" title="Últimos acessos" />
+          <div className="space-y-3">
+            {recentAccess.map((m) => {
+              const Icon = m.icon; const a = ACCENTS[m.accent];
+              return (
+                <GlassCard key={m.id} onClick={() => go(m.id)} className="flex items-center gap-4 p-4">
+                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${a.grad}`}><Icon size={19} className="text-white" /></div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-white">{m.title}</p>
+                    <p className="truncate text-xs text-slate-500">{m.short}</p>
+                  </div>
+                  <ChevronRight size={16} className="shrink-0 text-slate-600" />
+                </GlassCard>
+              );
+            })}
+          </div>
+        </div>
+
+        {favItems.length > 0 && (
+          <div>
+            <SectionTitle eyebrow="Acesso rápido" title="Seus favoritos" />
+            <div className="grid grid-cols-2 gap-3">
+              {favItems.map((f) => {
+                const Icon = f.icon;
+                return (
+                  <GlassCard key={f.key} onClick={() => go(f.page, f.id)} className="p-4">
+                    <Icon size={18} className="mb-2 text-sky-400" />
+                    <p className="text-sm font-semibold text-white">{f.title}</p>
+                    <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{f.sub}</p>
+                  </GlassCard>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <SectionTitle eyebrow="Recomendado para você" title="Continue evoluindo" desc="Baseado no seu progresso, esses módulos podem ser o próximo passo." />
+      <div className="mb-10 grid grid-cols-1 gap-5 sm:grid-cols-3">
+        {recommended.map((m) => {
+          const Icon = m.icon; const a = ACCENTS[m.accent];
+          return (
+            <GlassCard key={m.id} onClick={() => go(m.id)} glow className="p-5">
+              <div className={`mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${a.grad} ${a.glow}`}><Icon size={20} className="text-white" /></div>
+              <p className="mb-1 font-semibold text-white">{m.title}</p>
+              <p className="text-sm text-slate-500">{m.short}</p>
+              <div className={`mt-4 flex items-center gap-1 text-xs font-medium ${a.text}`}>Explorar <ArrowRight size={13} /></div>
+            </GlassCard>
+          );
+        })}
+      </div>
+
+      <SectionTitle eyebrow="Explore" title="Todos os módulos" desc="10 módulos completos, do primeiro contato com IA até a escala do seu negócio." />
+      <ModuleGrid go={go} completedTools={completedTools} />
+    </div>
+  );
+}
+
+function ModuleGrid({ go, completedTools }) {
+  const moduleCounters = { ia: 20, sites: 10, checkout: 10, ads: 5 };
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {MODULES.map((m) => {
+        const Icon = m.icon; const a = ACCENTS[m.accent];
+        const total = moduleCounters[m.id];
+        const done = total ? Array.from(completedTools).filter((k) => k.startsWith(`${m.id}:`)).length : 0;
+        const pct = total ? Math.round((done / total) * 100) : null;
+        return (
+          <GlassCard key={m.id} onClick={() => go(m.id)} className="overflow-hidden p-0">
+            <div className={`relative h-20 bg-gradient-to-br ${a.grad} opacity-90`}>
+              <div className="absolute inset-0" style={{ backgroundImage: "radial-gradient(circle at 80% 0%, rgba(255,255,255,0.25), transparent 60%)" }} />
+              <div className="absolute -bottom-5 left-5 flex h-14 w-14 items-center justify-center rounded-2xl border-4 border-[#0a0c14] bg-gradient-to-br from-white/20 to-white/5 backdrop-blur">
+                <Icon size={22} className="text-white" />
+              </div>
+            </div>
+            <div className="p-5 pt-8">
+              <p className="mb-1 font-semibold text-white">{m.title}</p>
+              <p className="mb-3 line-clamp-2 text-sm text-slate-500">{m.short}</p>
+              <div className="mb-3 flex items-center gap-3 text-[11px] text-slate-500">
+                <span className="flex items-center gap-1"><BookOpen size={12} /> {m.lessons} aulas</span>
+                <span className="flex items-center gap-1"><FileText size={12} /> {m.materials} materiais</span>
+              </div>
+              {pct !== null && (
+                <div className="mb-3">
+                  <div className="mb-1 flex justify-between text-[11px] text-slate-500"><span>Progresso</span><span>{pct}%</span></div>
+                  <Progress value={pct} accent={m.accent} />
+                </div>
+              )}
+              <div className={`flex items-center gap-1 text-xs font-medium ${a.text}`}>Explorar <ArrowRight size={13} /></div>
+            </div>
+          </GlassCard>
+        );
+      })}
+    </div>
+  );
+}
+
+/* =========================================================================
+   Grids genéricos
+   ========================================================================= */
+
+function ToolGrid({ moduleId, title, desc, items, icon: DefaultIcon, onOpen, favorites, toggleFavorite, favKeyPrefix, completed }) {
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState("Todas");
+  const mod = MODULES.find((m) => m.id === moduleId);
+  const categories = useMemo(() => ["Todas", ...Array.from(new Set(items.map((i) => i.cat)))], [items]);
+  const filtered = items.filter((i) => (cat === "Todas" || i.cat === cat) && (i.name.toLowerCase().includes(q.toLowerCase()) || i.tagline.toLowerCase().includes(q.toLowerCase())));
+
+  return (
+    <div>
+      <div className="mb-6"><ModuleBanner accent={mod.accent} icon={mod.icon} title={title} /></div>
+      <p className="mb-6 max-w-2xl text-sm text-slate-400">{desc}</p>
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1 max-w-sm">
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar ferramenta..." className="w-full rounded-xl border border-white/[0.12] bg-[#11141d] py-2 pl-9 pr-3 text-sm text-slate-200 placeholder:text-slate-500 outline-none transition-colors focus:border-sky-400/60 focus:bg-[#151926]" />
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {categories.map((c) => (
+            <button key={c} onClick={() => setCat(c)} className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-all duration-200 active:scale-95 ${cat === c ? "border-sky-400/40 bg-sky-500/10 text-sky-300" : "border-white/10 text-slate-400 hover:border-white/20 hover:text-slate-200"}`}>{c}</button>
+          ))}
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {filtered.map((item) => {
+          const key = `${favKeyPrefix}:${item.id}`;
+          return (
+            <GlassCard key={item.id} onClick={() => onOpen(item.id)} className="p-5" glow>
+              <div className="mb-3 flex items-start justify-between">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-sky-500/20 bg-sky-500/10"><DefaultIcon size={19} className="text-sky-400" /></div>
+                <div className="flex items-center gap-1">
+                  {completed?.has(key) && <CircleCheck size={16} className="text-emerald-400" />}
+                  <FavoriteButton active={favorites.has(key)} onToggle={() => toggleFavorite(key)} />
+                </div>
+              </div>
+              <p className="mb-1 font-semibold text-white">{item.name}</p>
+              <p className="mb-3 text-xs text-slate-500">{item.tagline}</p>
+              <Badge>{item.cat}</Badge>
+            </GlassCard>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function SimpleGrid({ moduleId, title, desc, items, icon: Icon, onOpen, favorites, toggleFavorite, favKeyPrefix, featuredId }) {
+  const [q, setQ] = useState("");
+  const mod = MODULES.find((m) => m.id === moduleId);
+  const filtered = items.filter((i) => i.name.toLowerCase().includes(q.toLowerCase()));
+  const sorted = featuredId ? [...filtered].sort((a, b) => (a.id === featuredId ? -1 : b.id === featuredId ? 1 : 0)) : filtered;
+
+  return (
+    <div>
+      <div className="mb-6"><ModuleBanner accent={mod.accent} icon={mod.icon} title={title} /></div>
+      <p className="mb-6 max-w-2xl text-sm text-slate-400">{desc}</p>
+      <div className="relative mb-6 max-w-sm">
+        <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar..." className="w-full rounded-xl border border-white/[0.12] bg-[#11141d] py-2 pl-9 pr-3 text-sm text-slate-200 placeholder:text-slate-500 outline-none transition-colors focus:border-sky-400/60 focus:bg-[#151926]" />
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {sorted.map((item) => (
+          <GlassCard key={item.id} onClick={() => onOpen(item.id)} className={`p-5 ${item.featured ? "border-sky-400/40 bg-sky-500/[0.05]" : ""}`} glow={item.featured}>
+            <div className="mb-3 flex items-start justify-between">
+              <div className={`flex h-11 w-11 items-center justify-center rounded-xl border ${item.featured ? "bg-sky-500/20 border-sky-400/40" : "bg-sky-500/10 border-sky-500/20"}`}><Icon size={19} className="text-sky-400" /></div>
+              <FavoriteButton active={favorites.has(`${favKeyPrefix}:${item.id}`)} onToggle={() => toggleFavorite(`${favKeyPrefix}:${item.id}`)} />
+            </div>
+            <div className="mb-1 flex items-center gap-2"><p className="font-semibold text-white">{item.name}</p>{item.featured && <Badge tone="blue">Destaque</Badge>}</div>
+            <p className="line-clamp-2 text-xs text-slate-500">{item.description}</p>
+          </GlassCard>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================================
+   Detail pages
+   ========================================================================= */
+
+function BackButton({ go, page }) {
+  return <button onClick={() => go(page)} className="mb-5 inline-flex cursor-pointer items-center gap-1.5 text-sm text-slate-400 transition-colors hover:text-sky-300 active:scale-95"><ChevronLeft size={16} /> Voltar</button>;
+}
+
+function AIToolDetail({ tool, go, favorites, toggleFavorite, completed, toggleCompleted }) {
+  if (!tool) return null;
+  const key = `ia:${tool.id}`;
+  return (
+    <div className="mx-auto max-w-4xl">
+      <BackButton go={go} page="ia" />
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div>
+          <div className="mb-2 flex items-center gap-2"><Badge>{tool.cat}</Badge>{completed.has(key) && <Badge tone="green"><Check size={11} /> Concluído</Badge>}</div>
+          <h1 className="text-3xl font-bold text-white">{tool.name}</h1>
+          <p className="mt-1 text-slate-400">{tool.tagline}</p>
+        </div>
+        <FavoriteButton active={favorites.has(key)} onToggle={() => toggleFavorite(key)} />
+      </div>
+
+      <div className="mb-6 flex flex-wrap gap-3">
+        <ExternalLinkButton url={tool.url} />
+        <button onClick={() => toggleCompleted(key)} className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-95 ${completed.has(key) ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-300" : "border-white/10 text-slate-300 hover:border-white/20"}`}>
+          {completed.has(key) ? <><CircleCheck size={16} /> Marcado como concluído</> : <><Circle size={16} /> Marcar como concluído</>}
+        </button>
+      </div>
+
+      <GlassCard interactive={false} className="mb-5 p-6"><h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-sky-400">Descrição</h2><p className="text-slate-300">{tool.description}</p></GlassCard>
+      <GlassCard interactive={false} className="mb-5 p-6"><h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-sky-400">Para que serve</h2><p className="text-slate-300">{tool.useFor}</p></GlassCard>
+      <GlassCard interactive={false} className="mb-5 p-6"><h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-sky-400">Como criar conta</h2><p className="text-slate-300">{tool.account}</p></GlassCard>
+
+      <GlassCard interactive={false} className="mb-5 p-6">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-sky-400">Passo a passo de uso</h2>
+        <ol className="space-y-2.5">{tool.steps.map((s, i) => <li key={i} className="flex gap-3 text-sm text-slate-300"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-[11px] font-semibold text-sky-300">{i + 1}</span>{s}</li>)}</ol>
+      </GlassCard>
+
+      <GlassCard interactive={false} className="mb-5 p-6">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-sky-400">Dicas</h2>
+        <ul className="space-y-2">{tool.tips.map((t, i) => <li key={i} className="flex gap-2 text-sm text-slate-300"><Sparkles size={14} className="mt-0.5 shrink-0 text-violet-400" />{t}</li>)}</ul>
+      </GlassCard>
+
+      <BestPracticesBlock name={tool.name} />
+      <CommonMistakesBlock name={tool.name} />
+
+      <GlassCard interactive={false} className="p-6">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-sky-400">Perguntas frequentes</h2>
+        <div className="space-y-4">{tool.faq.map((f, i) => <div key={i}><p className="mb-1 text-sm font-semibold text-white">{f.q}</p><p className="text-sm text-slate-400">{f.a}</p></div>)}</div>
+      </GlassCard>
+    </div>
+  );
+}
+
+function SiteBuilderDetail({ item, go, favorites, toggleFavorite }) {
+  if (!item) return null;
+  const key = `sites:${item.id}`;
+  return (
+    <div className="mx-auto max-w-4xl">
+      <BackButton go={go} page="sites" />
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div><h1 className="text-3xl font-bold text-white">{item.name}</h1><p className="mt-1 text-slate-400">{item.description}</p></div>
+        <FavoriteButton active={favorites.has(key)} onToggle={() => toggleFavorite(key)} />
+      </div>
+      <div className="mb-6"><ExternalLinkButton url={item.url} /></div>
+      <GlassCard interactive={false} className="mb-5 p-6"><h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-sky-400">Tutorial</h2><p className="text-slate-300">{item.tutorial}</p></GlassCard>
+      <GlassCard interactive={false} className="mb-5 p-6">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-sky-400">Passo a passo</h2>
+        <ol className="space-y-2.5">{item.steps.map((s, i) => <li key={i} className="flex gap-3 text-sm text-slate-300"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-[11px] font-semibold text-sky-300">{i + 1}</span>{s}</li>)}</ol>
+      </GlassCard>
+      <GlassCard interactive={false} className="mb-5 p-6">
+        <div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-semibold uppercase tracking-wider text-sky-400">Prompt exemplo</h2><CopyButton text={item.prompt} /></div>
+        <p className="rounded-xl border border-white/10 bg-black/30 p-4 font-mono text-sm text-slate-300">{item.prompt}</p>
+      </GlassCard>
+
+      <BestPracticesBlock name={item.name} />
+      <CommonMistakesBlock name={item.name} />
+      <FaqBlock items={genFaq(item.name)} />
+    </div>
+  );
+}
+
+function CheckoutDetail({ item, go, favorites, toggleFavorite }) {
+  if (!item) return null;
+  const key = `checkout:${item.id}`;
+  const rows = [["Como criar conta", item.createAccount], ["Como cadastrar um produto", item.registerProduct], ["Como configurar pagamentos", item.configurePayments], ["Como publicar", item.publish]];
+  return (
+    <div className="mx-auto max-w-4xl">
+      <BackButton go={go} page="checkout" />
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div>{item.featured && <Badge>Plataforma em destaque</Badge>}<h1 className="mt-2 text-3xl font-bold text-white">{item.name}</h1><p className="mt-1 text-slate-400">{item.description}</p></div>
+        <FavoriteButton active={favorites.has(key)} onToggle={() => toggleFavorite(key)} />
+      </div>
+      <div className="mb-6"><ExternalLinkButton url={item.url} /></div>
+      {rows.map(([title, text]) => <GlassCard key={title} interactive={false} className="mb-5 p-6"><h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-sky-400">{title}</h2><p className="text-slate-300">{text}</p></GlassCard>)}
+      <BestPracticesBlock name={item.name} />
+      <CommonMistakesBlock name={item.name} />
+      <GlassCard interactive={false} className="p-6">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-sky-400">Perguntas frequentes</h2>
+        <div className="space-y-4">{item.faq.map((f, i) => <div key={i}><p className="mb-1 text-sm font-semibold text-white">{f.q}</p><p className="text-sm text-slate-400">{f.a}</p></div>)}</div>
+      </GlassCard>
+    </div>
+  );
+}
+
+function AdsDetail({ item, go, favorites, toggleFavorite }) {
+  if (!item) return null;
+  const key = `ads:${item.id}`;
+  const rows = [["Como criar conta", item.createAccount], ["Como criar campanhas", item.createCampaigns], ["Como analisar resultados", item.analyzeResults]];
+  return (
+    <div className="mx-auto max-w-4xl">
+      <BackButton go={go} page="ads" />
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div><h1 className="text-3xl font-bold text-white">{item.name}</h1><p className="mt-1 text-slate-400">{item.description}</p></div>
+        <FavoriteButton active={favorites.has(key)} onToggle={() => toggleFavorite(key)} />
+      </div>
+      <div className="mb-6"><ExternalLinkButton url={item.url} /></div>
+      {rows.map(([title, text]) => <GlassCard key={title} interactive={false} className="mb-5 p-6"><h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-sky-400">{title}</h2><p className="text-slate-300">{text}</p></GlassCard>)}
+      <GlassCard interactive={false} className="mb-5 p-6">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-sky-400">Checklist</h2>
+        <ul className="space-y-2">{item.checklist.map((c, i) => <li key={i} className="flex gap-2 text-sm text-slate-300"><ListChecks size={15} className="mt-0.5 shrink-0 text-sky-400" />{c}</li>)}</ul>
+      </GlassCard>
+
+      <BestPracticesBlock name={item.name} />
+      <CommonMistakesBlock name={item.name} />
+    </div>
+  );
+}
+
+/* =========================================================================
+   Prompts, Templates, Recursos, Tutoriais, Bônus, Updates, Missões, Perfil, Admin
+   ========================================================================= */
+
+function PromptsPage({ promptFilter, setPromptFilter, favorites, toggleFavorite, highlightId }) {
+  const [q, setQ] = useState("");
+  const filtered = PROMPTS.filter((p) => (promptFilter === "Todos" || p.category === promptFilter) && (p.title.toLowerCase().includes(q.toLowerCase()) || p.description.toLowerCase().includes(q.toLowerCase())));
+  const mod = MODULES.find((m) => m.id === "prompts");
+  return (
+    <div>
+      <div className="mb-6"><ModuleBanner accent={mod.accent} icon={mod.icon} title="Biblioteca de Prompts" /></div>
+      <p className="mb-6 max-w-2xl text-sm text-slate-400">Prompts prontos, organizados por categoria, com busca, favoritos e cópia rápida.</p>
+      <div className="mb-4 max-w-sm relative">
+        <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar prompt..." className="w-full rounded-xl border border-white/[0.12] bg-[#11141d] py-2 pl-9 pr-3 text-sm text-slate-200 placeholder:text-slate-500 outline-none focus:border-sky-400/60 focus:bg-[#151926]" />
+      </div>
+      <div className="mb-6 flex flex-wrap gap-1.5">
+        {PROMPT_CATEGORIES.map((c) => <button key={c} onClick={() => setPromptFilter(c)} className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-all duration-200 active:scale-95 ${promptFilter === c ? "border-sky-400/40 bg-sky-500/10 text-sky-300" : "border-white/10 text-slate-400 hover:border-white/20 hover:text-slate-200"}`}>{c}</button>)}
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {filtered.map((p) => {
+          const key = `prompt:${p.id}`;
+          return (
+            <GlassCard key={p.id} interactive={false} className={`p-5 ${highlightId === p.id ? "border-sky-400/50" : ""}`}>
+              <div className="mb-2 flex items-start justify-between"><Badge tone="violet">{p.category}</Badge><FavoriteButton active={favorites.has(key)} onToggle={() => toggleFavorite(key)} /></div>
+              <p className="mb-1 font-semibold text-white">{p.title}</p>
+              <p className="mb-3 text-sm text-slate-500">{p.description}</p>
+              <div className="mb-3 rounded-xl border border-white/10 bg-black/30 p-3 font-mono text-xs text-slate-300">{p.example}</div>
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] text-slate-600">{p.example.length} caracteres</span>
+                <CopyButton text={p.example} />
+              </div>
+            </GlassCard>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function TemplatesPage({ go }) {
+  const mod = MODULES.find((m) => m.id === "templates");
+  const [preview, setPreview] = useState(null);
+  return (
+    <div>
+      <div className="mb-6"><ModuleBanner accent={mod.accent} icon={mod.icon} title="Templates" /></div>
+      <p className="mb-6 max-w-2xl text-sm text-slate-400">Modelos prontos para usar em cada etapa do seu funil, com preview rápido.</p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {TEMPLATE_CATEGORIES.map((c) => {
+          const a = ACCENTS[c.accent];
+          return (
+            <GlassCard key={c.id} interactive={false} className="overflow-hidden p-0">
+              <div className={`flex h-24 items-center justify-center bg-gradient-to-br ${a.grad} opacity-90`}>
+                <LayoutTemplate size={28} className="text-white/90" />
+              </div>
+              <div className="p-5">
+                <div className="mb-3 flex items-center justify-between"><p className="font-semibold text-white">{c.title}</p><Badge tone={c.accent}>{c.items.length} modelos</Badge></div>
+                <ul className="mb-4 space-y-2">
+                  {c.items.map((it, i) => (
+                    <li key={i} className="flex items-center justify-between gap-2 text-sm text-slate-400">
+                      <span className="flex items-center gap-2 truncate"><FileText size={13} className={`shrink-0 ${a.text}`} /> <span className="truncate">{it}</span></span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex gap-2">
+                  <button onClick={() => setPreview({ ...c })} className="flex-1 cursor-pointer rounded-lg border border-white/10 py-2 text-center text-xs font-medium text-slate-300 transition-colors hover:border-white/20 active:scale-95">Visualizar</button>
+                  <button onClick={() => go("prompts")} className={`flex-1 cursor-pointer rounded-lg bg-gradient-to-r ${a.grad} py-2 text-center text-xs font-semibold text-white transition-transform hover:scale-[1.02] active:scale-95`}>Utilizar</button>
+                </div>
+              </div>
+            </GlassCard>
+          );
+        })}
+      </div>
+
+      {preview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setPreview(null)}>
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
+          <div onClick={(e) => e.stopPropagation()} className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[rgba(11,14,23,0.98)] p-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.8)] backdrop-blur-xl animate-[fadeIn_0.15s_ease-out]">
+            <button onClick={() => setPreview(null)} className="absolute right-4 top-4 cursor-pointer text-slate-500 transition-colors hover:text-white active:scale-90"><X size={18} /></button>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-sky-400">{preview.title}</p>
+            <h3 className="mb-4 text-lg font-bold text-white">Modelos inclusos</h3>
+            <ul className="mb-5 space-y-2.5">{preview.items.map((it, i) => <li key={i} className="flex items-center gap-2 text-sm text-slate-300"><Check size={14} className="text-emerald-400" /> {it}</li>)}</ul>
+            <button onClick={() => { setPreview(null); go("prompts"); }} className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 py-2.5 text-sm font-semibold text-white shadow-[0_0_24px_-6px_rgba(56,189,248,0.8)] transition-all duration-200 hover:scale-[1.02] hover:shadow-[0_0_30px_-4px_rgba(56,189,248,0.95)] active:scale-95">Usar na Biblioteca de Prompts</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ResourcesPage() {
+  const mod = MODULES.find((m) => m.id === "recursos");
+  return (
+    <div>
+      <div className="mb-6"><ModuleBanner accent={mod.accent} icon={mod.icon} title="Recursos Gratuitos" /></div>
+      <p className="mb-6 max-w-2xl text-sm text-slate-400">Bancos de imagem, fontes, ícones, mockups e ferramentas essenciais, organizados por categoria.</p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {FREE_RESOURCES.map((r) => (
+          <GlassCard key={r.cat} interactive={false} className="p-5">
+            <div className="mb-3 flex items-center justify-between"><p className="font-semibold text-white">{r.cat}</p><Badge tone="gray">{r.tag}</Badge></div>
+            <div className="space-y-2">
+              {r.items.map((it) => (
+                <a key={it.name} href={it.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-lg border border-white/[0.1] bg-[#11141d] px-3 py-2.5 text-sm text-slate-300 transition-colors hover:border-sky-400/40 hover:bg-[#151926] hover:text-sky-300">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-400"><Gift size={13} /></div>
+                  <span className="flex-1">{it.name}</span>
+                  <ExternalLink size={13} />
+                </a>
+              ))}
+            </div>
+          </GlassCard>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TutorialsPage({ tutorialLevel, setTutorialLevel }) {
+  const levels = [{ id: "iniciante", label: "Iniciante" }, { id: "intermediario", label: "Intermediário" }, { id: "avancado", label: "Avançado" }];
+  const list = TUTORIALS[tutorialLevel];
+  const mod = MODULES.find((m) => m.id === "tutoriais");
+  return (
+    <div>
+      <div className="mb-6"><ModuleBanner accent={mod.accent} icon={mod.icon} title="Tutoriais" /></div>
+      <p className="mb-6 max-w-2xl text-sm text-slate-400">Conteúdo separado por nível, com passo a passo e checklist.</p>
+      <div className="mb-6 flex gap-1.5">
+        {levels.map((l) => <button key={l.id} onClick={() => setTutorialLevel(l.id)} className={`cursor-pointer rounded-full border px-4 py-1.5 text-xs font-medium transition-all duration-200 active:scale-95 ${tutorialLevel === l.id ? "border-sky-400/40 bg-sky-500/10 text-sky-300" : "border-white/10 text-slate-400 hover:border-white/20 hover:text-slate-200"}`}>{l.label}</button>)}
+      </div>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {list.map((t) => (
+          <GlassCard key={t.id} interactive={false} className="p-6">
+            <div className="mb-2 flex items-center justify-between"><p className="font-semibold text-white">{t.title}</p><span className="flex items-center gap-1 text-xs text-slate-500"><Clock size={12} /> {t.time}</span></div>
+            <p className="mb-4 text-sm text-slate-400">{t.description}</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-sky-400">Passo a passo</p>
+            <ol className="mb-4 space-y-1.5">{t.steps.map((s, i) => <li key={i} className="flex gap-2 text-sm text-slate-300"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-[11px] font-semibold text-sky-300">{i + 1}</span>{s}</li>)}</ol>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-sky-400">Checklist</p>
+            <ul className="space-y-1.5">{t.checklist.map((c, i) => <li key={i} className="flex gap-2 text-sm text-slate-400"><ListChecks size={14} className="mt-0.5 shrink-0 text-emerald-400" />{c}</li>)}</ul>
+          </GlassCard>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BonusPage() {
+  const mod = MODULES.find((m) => m.id === "bonus");
+  return (
+    <div>
+      <div className="mb-6"><ModuleBanner accent={mod.accent} icon={mod.icon} title="Bônus" /></div>
+      <p className="mb-6 max-w-2xl text-sm text-slate-400">Checklists prontos para cada etapa do lançamento.</p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {BONUS_CHECKLISTS.map((b) => (
+          <GlassCard key={b.title} interactive={false} className="p-5">
+            <p className="mb-3 font-semibold text-white">{b.title}</p>
+            <ul className="space-y-2">{b.items.map((it, i) => <li key={i} className="flex gap-2 text-sm text-slate-300"><ListChecks size={14} className="mt-0.5 shrink-0 text-sky-400" />{it}</li>)}</ul>
+          </GlassCard>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function UpdatesPage() {
+  const mod = MODULES.find((m) => m.id === "updates");
+  return (
+    <div>
+      <div className="mb-6"><ModuleBanner accent={mod.accent} icon={mod.icon} title="Atualizações" /></div>
+      <p className="mb-6 max-w-2xl text-sm text-slate-400">Histórico de novos conteúdos adicionados à plataforma.</p>
+      <div className="space-y-4">
+        {UPDATES.map((u, i) => (
+          <GlassCard key={i} interactive={false} className="flex items-start gap-4 p-5">
+            <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-sky-400 shadow-[0_0_10px_2px_rgba(56,189,248,0.6)]" />
+            <div><p className="text-xs text-slate-500">{u.date}</p><p className="font-semibold text-white">{u.title}</p><p className="text-sm text-slate-400">{u.desc}</p></div>
+          </GlassCard>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MissionsPage({ missionsDone, toggleMission, progress, xp, level, xpIntoLevel, unlockedAchievements }) {
+  const nextMission = MISSIONS.find((m) => !missionsDone.has(m.id));
+  return (
+    <div>
+      <SectionTitle eyebrow="Trilha guiada" title="Missões" desc="Siga a sequência para sair da ideia até a primeira venda escalada." />
+
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <GlassCard interactive={false} className="p-5 sm:col-span-1">
+          <div className="mb-2 flex items-center gap-2"><Flame size={16} className="text-amber-400" /><span className="text-xs font-medium text-slate-400">Nível</span></div>
+          <p className="mb-2 text-2xl font-bold text-white">{level} <span className="text-sm font-normal text-slate-500">· {xp} XP</span></p>
+          <Progress value={(xpIntoLevel / 200) * 100} accent="violet" />
+        </GlassCard>
+        <GlassCard interactive={false} className="p-5 sm:col-span-1">
+          <div className="mb-2 flex items-center gap-2"><Rocket size={16} className="text-sky-400" /><span className="text-xs font-medium text-slate-400">Progresso da trilha</span></div>
+          <p className="mb-2 text-2xl font-bold text-white">{progress}%</p>
+          <Progress value={progress} />
+        </GlassCard>
+        <GlassCard interactive={false} className="p-5 sm:col-span-1">
+          <div className="mb-2 flex items-center gap-2"><Award size={16} className="text-violet-400" /><span className="text-xs font-medium text-slate-400">Próxima missão</span></div>
+          <p className="line-clamp-2 text-sm font-semibold text-white">{nextMission ? nextMission.title : "Todas concluídas! 🎉"}</p>
+        </GlassCard>
+      </div>
+
+      {unlockedAchievements.length > 0 && (
+        <div className="mb-6 flex flex-wrap gap-2">
+          {unlockedAchievements.map((a) => {
+            const Icon = a.icon;
+            return <div key={a.id} className="flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300"><Icon size={13} /> {a.title}</div>;
+          })}
+        </div>
+      )}
+
+      <div className="space-y-3">
+        {MISSIONS.map((m, i) => {
+          const done = missionsDone.has(m.id);
+          const isNext = !done && m.id === nextMission?.id;
+          return (
+            <GlassCard key={m.id} onClick={() => toggleMission(m.id)} className={`flex items-center gap-4 p-4 ${done ? "border-emerald-400/30 bg-emerald-500/[0.04]" : isNext ? "border-sky-400/40 bg-sky-500/[0.04]" : ""}`}>
+              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${done ? "bg-emerald-500/20 text-emerald-300" : isNext ? "bg-sky-500/20 text-sky-300" : "bg-white/5 text-slate-400"}`}>
+                {done ? <Check size={16} /> : i + 1}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <p className={`font-medium ${done ? "text-emerald-300 line-through decoration-emerald-500/40" : "text-white"}`}>{m.title}</p>
+                  {isNext && <Badge>Próxima</Badge>}
+                </div>
+                <p className="text-sm text-slate-500">{m.desc}</p>
+              </div>
+              <Badge tone={done ? "green" : "gray"}>+{m.xp} XP</Badge>
+            </GlassCard>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ProfilePage({ completedTools, favorites, missionsDone, xp, level, totalToolsCount }) {
+  return (
+    <div className="mx-auto max-w-3xl">
+      <SectionTitle eyebrow="Sua conta" title="Perfil" />
+      <GlassCard interactive={false} className="mb-6 flex flex-col items-center gap-4 p-8 text-center sm:flex-row sm:text-left">
+        <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 via-blue-500 to-violet-600 text-2xl font-bold text-white shadow-[0_0_30px_-4px_rgba(56,189,248,0.7)]">
+          <User size={32} />
+        </div>
+        <div className="flex-1">
+          <p className="text-xl font-bold text-white">Aluno IA Lucrativa</p>
+          <p className="text-sm text-slate-500">aluno@ialucrativa.pro</p>
+          <div className="mt-2 flex flex-wrap justify-center gap-2 sm:justify-start">
+            <Badge>Nível {level}</Badge>
+            <Badge tone="violet">{xp} XP</Badge>
+          </div>
+        </div>
+      </GlassCard>
+
+      <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <GlassCard interactive={false} className="p-5 text-center"><p className="text-2xl font-bold text-white">32</p><p className="text-xs text-slate-500">Dias utilizando</p></GlassCard>
+        <GlassCard interactive={false} className="p-5 text-center"><p className="text-2xl font-bold text-white">{completedTools.size}/{totalToolsCount}</p><p className="text-xs text-slate-500">Módulos concluídos</p></GlassCard>
+        <GlassCard interactive={false} className="p-5 text-center"><p className="text-2xl font-bold text-white">{favorites.size}</p><p className="text-xs text-slate-500">Favoritos</p></GlassCard>
+        <GlassCard interactive={false} className="p-5 text-center"><p className="text-2xl font-bold text-white">{missionsDone.size}/{MISSIONS.length}</p><p className="text-xs text-slate-500">Missões</p></GlassCard>
+      </div>
+
+      <GlassCard interactive={false} className="p-6">
+        <p className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-sky-400"><BadgeCheck size={15} /> Certificados</p>
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-white/15 py-8 text-center text-slate-500">
+          <Trophy size={26} className="text-slate-600" />
+          <p className="text-sm">Certificados serão liberados em breve, conforme os módulos forem concluídos.</p>
+        </div>
+      </GlassCard>
+    </div>
+  );
+}
+
+function FavoritesPage({ favorites, toggleFavorite, go }) {
+  const all = [
+    ...AI_TOOLS.map((t) => ({ key: `ia:${t.id}`, title: t.name, sub: t.tagline, page: "ia-detail", id: t.id })),
+    ...SITE_BUILDERS.map((t) => ({ key: `sites:${t.id}`, title: t.name, sub: t.description, page: "sites-detail", id: t.id })),
+    ...CHECKOUTS.map((t) => ({ key: `checkout:${t.id}`, title: t.name, sub: t.description, page: "checkout-detail", id: t.id })),
+    ...ADS_PLATFORMS.map((t) => ({ key: `ads:${t.id}`, title: t.name, sub: t.description, page: "ads-detail", id: t.id })),
+    ...PROMPTS.map((t) => ({ key: `prompt:${t.id}`, title: t.title, sub: t.description, page: "prompts", id: t.id })),
+  ].filter((i) => favorites.has(i.key));
+
+  return (
+    <div>
+      <SectionTitle eyebrow="Seus itens salvos" title="Favoritos" />
+      {all.length === 0 ? (
+        <GlassCard interactive={false} className="p-10 text-center">
+          <Star size={28} className="mx-auto mb-3 text-slate-600" />
+          <p className="text-slate-400">Nenhum favorito ainda. Toque na estrela de qualquer item para salvá-lo aqui.</p>
+        </GlassCard>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {all.map((f) => (
+            <GlassCard key={f.key} onClick={() => go(f.page, f.id)} className="p-5">
+              <div className="mb-2 flex items-start justify-between"><p className="font-semibold text-white">{f.title}</p><FavoriteButton active onToggle={() => toggleFavorite(f.key)} /></div>
+              <p className="line-clamp-2 text-xs text-slate-500">{f.sub}</p>
+            </GlassCard>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AdminPage({ adminItems, setAdminItems, adminForm, setAdminForm }) {
+  const addItem = () => {
+    if (!adminForm.title.trim()) return;
+    setAdminItems((prev) => [{ id: Date.now(), module: adminForm.module, title: adminForm.title }, ...prev]);
+    setAdminForm({ ...adminForm, title: "" });
+  };
+  const removeItem = (id) => setAdminItems((prev) => prev.filter((i) => i.id !== id));
+
+  return (
+    <div>
+      <SectionTitle eyebrow="Módulo 10 · restrito" title="Painel administrativo" desc="Estrutura pronta para cadastrar novos conteúdos em qualquer módulo. Em produção, cada envio grava um registro no banco de dados." />
+      <GlassCard interactive={false} className="mb-6 p-6">
+        <p className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-sky-400"><Plus size={15} /> Adicionar novo conteúdo</p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_2fr_auto]">
+          <select value={adminForm.module} onChange={(e) => setAdminForm({ ...adminForm, module: e.target.value })} className="rounded-xl border border-white/[0.12] bg-[#11141d] px-3 py-2.5 text-sm text-slate-200 outline-none focus:border-sky-400/60 cursor-pointer">
+            {MODULES.map((m) => <option key={m.id} value={m.id} className="bg-[#0a0d16]">{m.title}</option>)}
+          </select>
+          <input value={adminForm.title} onChange={(e) => setAdminForm({ ...adminForm, title: e.target.value })} placeholder="Título do novo conteúdo" className="rounded-xl border border-white/[0.12] bg-[#11141d] px-3 py-2.5 text-sm text-slate-200 outline-none focus:border-sky-400/60 cursor-pointer" />
+          <button onClick={addItem} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_0_24px_-6px_rgba(56,189,248,0.8)] transition-all duration-200 hover:scale-[1.02] hover:shadow-[0_0_30px_-4px_rgba(56,189,248,0.95)] active:scale-95"><Plus size={15} /> Adicionar</button>
+        </div>
+      </GlassCard>
+      <GlassCard interactive={false} className="p-6">
+        <p className="mb-4 text-sm font-semibold uppercase tracking-wider text-sky-400">Conteúdos cadastrados nesta sessão</p>
+        {adminItems.length === 0 ? <p className="text-sm text-slate-500">Nenhum item cadastrado ainda.</p> : (
+          <div className="space-y-2">
+            {adminItems.map((i) => {
+              const mod = MODULES.find((m) => m.id === i.module);
+              return (
+                <div key={i.id} className="flex items-center justify-between rounded-xl border border-white/[0.1] bg-[#11141d] px-4 py-3">
+                  <div className="flex items-center gap-3"><LayoutGrid size={15} className="text-sky-400" /><div><p className="text-sm text-white">{i.title}</p><p className="text-xs text-slate-500">{mod?.title}</p></div></div>
+                  <button onClick={() => removeItem(i.id)} className="cursor-pointer text-slate-500 transition-colors hover:text-red-400 active:scale-90"><Trash2 size={15} /></button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </GlassCard>
+    </div>
+  );
+}
+
+const root = createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
